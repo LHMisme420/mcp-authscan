@@ -68,7 +68,7 @@ externalPort = 80
 [deployment]
 deploymentTarget = "autoscale"
 run = ["env", "VATA_SQLITE_DURABILITY=postgres", "DB_FILE=/tmp/vata-findings.sqlite", "npm", "run", "start"]
-build = ["node", "scripts/deployment-web.mjs", "c557e21a8565918a5a93835e919642c5823bf8d016d1d614f5b833583dfcabb2"]
+build = ["node", "scripts/deployment-web.mjs", "af04847dd9acdf90cf5f6f08daa2ccd8fc342fb25b4d9c52d7fec93adfdce6ba"]
 
 [packager.features]
 enabledForHosting = false
