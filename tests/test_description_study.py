@@ -1,6 +1,5 @@
 import copy
 import importlib.util
-import json
 from pathlib import Path
 
 from mcp_authscan import description_probe
@@ -13,9 +12,8 @@ _spec.loader.exec_module(ds)
 TOOLS = [{"name": "echo", "description": "Echo the input back."}]
 
 
-def _raw(keys):
-    # values carry severity/verdict columns the runner must never read
-    return json.dumps({"findings": {k: [{"severity": "CRITICAL", "verdict": "VULN"}] for k in keys}}).encode()
+def _raw(urls):
+    return ("\n".join(urls) + "\n").encode()
 
 
 def _prober(seen):
@@ -25,36 +23,35 @@ def _prober(seen):
     return probe
 
 
-def _entry(keys, resolver=lambda h: True, seen=None):
-    return ds.build_entry(_raw(keys), resolver=resolver, prober=_prober(seen if seen is not None else []),
-                          workers=2, version="0.0.0+test", probe_set="test", now="2026-11-28T00:00:00+00:00",
+def _entry(urls, resolver=lambda h: True, seen=None):
+    return ds.build_entry(_raw(urls), resolver=resolver, prober=_prober(seen if seen is not None else []),
+                          workers=2, version="0.0.0+test", probe_set="test", now="2026-11-28T15:00:00+00:00",
                           study_id="desc-study-test")
 
 
 def test_unresolvable_host_is_excluded_not_graded():
     seen = []
-    e = _entry(["ok.example/mcp", "nx.invalid/mcp"], resolver=lambda h: h != "nx.invalid", seen=seen)
+    e = _entry(["https://ok.example/mcp", "https://nx.invalid/mcp"], resolver=lambda h: h != "nx.invalid", seen=seen)
     assert seen == ["https://ok.example/mcp"]
-    assert e["resolved_count"] == 1 and e["skipped_count"] == 1
-    assert e["skipped"] == [{"target": "https://nx.invalid/mcp", "reason": "dns"}]
+    assert e["line_count"] == 2 and e["resolved_count"] == 1 and e["graded_count"] == 1
+    assert e["skipped"] == [{"target": "https://nx.invalid/mcp", "host": "nx.invalid", "reason": "dns"}]
     assert e["skipped_reasons"] == {"dns": 1}
     assert [t["target"] for t in e["targets"]] == ["https://ok.example/mcp"]
-    assert "severity" not in json.dumps(e["skipped"]) and "VULN" not in json.dumps(e)
+    assert e["list_walk_date"] == "2026-11-09" and e["run_timestamp"].startswith("2026-11-28")
+    assert "walked on 2026-11-09" in e["statement"] and "2026-11-28, 19 days later" in e["statement"]
 
 
-def test_duplicate_keys_collapse_to_one_target():
+def test_duplicate_lines_collapse_to_one_target():
     seen = []
-    e = _entry(["Host.example/mcp", "host.example/mcp/", "https://host.example/mcp", "host.example:443/mcp"],
-               seen=seen)
-    assert e["key_count"] == 4 and e["target_count"] == 1
+    e = _entry(["https://host.example/mcp", " https://host.example/mcp ", "https://host.example/mcp"], seen=seen)
+    assert e["line_count"] == 3 and e["target_count"] == 1
     assert seen == ["https://host.example/mcp"]
 
 
 def test_study_hash_changes_when_one_row_flips():
-    e = _entry(["a.example/mcp", "b.example/mcp"])
+    e = _entry(["https://a.example/mcp", "https://b.example/mcp"])
     assert ds.rows_hash(e["targets"]) == e["rows_hash"]
     flipped = copy.deepcopy(e["targets"])
     row = flipped[1]["rows"][0]
     row["status"] = "FLAGGED" if row["status"] != "FLAGGED" else "CLEAN"
     assert ds.rows_hash(flipped) != e["rows_hash"]
-    assert "16,072 registry walk" in e["statement"] and "not" in e["statement"]

@@ -1,16 +1,11 @@
-"""Description study runner over the October combined audit's target list.
+"""Description study runner over the 9 November 2026 sample registry list.
 
     python tools/description_study.py [--out PATH] [--workers N]
 
-Takes no target file argument. The source is the combined audit json in the
-mcp-security-registry data directory (MCPAUTHSCAN_STUDY_SOURCE overrides the path, for
-tests). Only the keys of its `findings` dict are read: each key is host plus path. No
-severity, verdict or other column from the source is read or carried over.
-
-Each key is normalised to https://host/path and duplicates collapse. Every host is
-resolved before probing; a host that will not resolve goes into `skipped` with reason
-dns, is excluded from coverage and is never graded. The description probe then runs on
-the resolved targets and one study entry is written.
+Takes no target file argument. The target list is /home/lhmisme/sample-registry.txt
+(MCPAUTHSCAN_STUDY_SOURCE overrides the path, for tests): one URL per line, hosts already
+deduped by the walk. Each URL is kept as written, with its host. A line whose host will
+not resolve is skipped with reason dns and never graded; the rest are probed.
 """
 import argparse
 import hashlib
@@ -20,14 +15,13 @@ import socket
 import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from importlib import metadata
 from pathlib import Path
 from urllib.parse import urlsplit
 
-DEFAULT_SOURCE = Path.home() / "vata" / "mcp-security-registry" / "data" / "combined_vata_audit.json"
-STATEMENT = ("The target list is the October combined audit (combined_vata_audit.json, "
-             "findings keys only). It is not the 16,072 registry walk.")
+DEFAULT_SOURCE = Path("/home/lhmisme/sample-registry.txt")
+LIST_WALK_DATE = "2026-11-09"  # stated by the list's owner; not derivable from the file
 ROWS_SCHEME = "verdict-v4"
 EVIDENCE_SCHEME = "probe-evidence-v1"
 
@@ -36,28 +30,30 @@ def source_path():
     return Path(os.environ.get("MCPAUTHSCAN_STUDY_SOURCE") or DEFAULT_SOURCE)
 
 
-def normalise(key):
-    """host plus path -> https://host/path. None if no host."""
-    key = key.strip()
-    parts = urlsplit(key if "://" in key else "https://" + key)
-    host = (parts.hostname or "").rstrip(".").lower()
-    if not host:
-        return None
-    netloc = host if parts.port in (None, 443) else "%s:%d" % (host, parts.port)
-    path = parts.path.rstrip("/") or "/"
-    return "https://%s%s" % (netloc, path)
+def statement(run_ts):
+    run_day = run_ts[:10]
+    gap = (date.fromisoformat(run_day) - date.fromisoformat(LIST_WALK_DATE)).days
+    return ("The target list was walked on %s. The probes ran on %s, %d days later. "
+            "Hosts that stopped resolving or answering in that gap are attrition, counted "
+            "here as skipped or ungraded, not as findings." % (LIST_WALK_DATE, run_day, gap))
 
 
-def targets_from(keys):
-    """Normalised, duplicates collapsed, sorted. Also the keys that had no host."""
-    out, bad = set(), []
-    for k in keys:
-        t = normalise(k) if isinstance(k, str) else None
-        if t:
-            out.add(t)
-        else:
-            bad.append(k)
-    return sorted(out), bad
+def targets_from(lines):
+    """(url, host) per line, exact duplicate lines collapsed, order kept. Plus unusable lines."""
+    seen, out, bad = set(), [], []
+    for n, line in enumerate(lines, 1):
+        url = line.strip()
+        if not url or url.startswith("#"):
+            continue
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        if parts.scheme not in ("http", "https") or not host:
+            bad.append({"line": n, "value": url, "reason": "unparseable"})
+            continue
+        if url not in seen:
+            seen.add(url)
+            out.append((url, host))
+    return out, bad
 
 
 def default_resolver(host):
@@ -105,37 +101,46 @@ def probe_set_version():
     return PROBE_SET_VERSION
 
 
+def _count(items, key="reason"):
+    out = {}
+    for i in items:
+        out[i[key]] = out.get(i[key], 0) + 1
+    return out
+
+
 def build_entry(raw, *, resolver=default_resolver, prober=default_prober, workers=16,
                 version=None, probe_set=None, now=None, study_id=None):
-    data = json.loads(raw)
-    keys = list(data["findings"].keys())  # keys only; values never read
-    targets, bad = targets_from(keys)
-    skipped = [{"key": k, "reason": "unparseable"} for k in bad]
-    resolved = []
+    lines = raw.decode("utf-8").splitlines()
+    targets, skipped = targets_from(lines)
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        hosts = list(ex.map(lambda t: resolver(urlsplit(t).hostname), targets))
-    for t, ok in zip(targets, hosts):
-        (resolved.append(t) if ok else skipped.append({"target": t, "reason": "dns"}))
+        ok = list(ex.map(lambda t: resolver(t[1]), targets))
+    resolved = [t for t, good in zip(targets, ok) if good]
+    skipped += [{"target": u, "host": h, "reason": "dns"} for (u, h), good in zip(targets, ok) if not good]
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        graded = list(ex.map(prober, resolved))
-    results = [{"target": t, "rows": rows} for t, rows in zip(resolved, graded)]
-    reasons = {}
-    for s in skipped:
-        reasons[s["reason"]] = reasons.get(s["reason"], 0) + 1
+        graded_rows = list(ex.map(lambda t: prober(t[0]), resolved))
+    results = [{"target": u, "host": h, "rows": rows} for (u, h), rows in zip(resolved, graded_rows)]
+    ungraded = [{"target": r["target"], "reason": (r["rows"][0].get("limitation") or "excluded")}
+                for r in results if all(row.get("status") == "EXCLUDED" for row in r["rows"])]
+    run_ts = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
     return {
         "study_id": study_id or "desc-study-" + uuid.uuid4().hex[:12],
-        "statement": STATEMENT,
-        "source_file": "combined_vata_audit.json",
+        "statement": statement(run_ts),
+        "source_file": str(source_path()),
         "source_sha256": hashlib.sha256(raw).hexdigest(),
-        "key_count": len(keys),
+        "line_count": len(lines),
         "target_count": len(targets),
-        "resolved_count": len(resolved),
-        "skipped_count": len(skipped),
-        "skipped_reasons": reasons,
-        "skipped": skipped,
+        "list_walk_date": LIST_WALK_DATE,
+        "run_timestamp": run_ts,
         "tool_version": version or tool_version(),
         "probe_set_version": probe_set or probe_set_version(),
-        "run_timestamp": now or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "resolved_count": len(resolved),
+        "skipped_count": len(skipped),
+        "skipped_reasons": _count(skipped),
+        "skipped": skipped,
+        "graded_count": len(results) - len(ungraded),
+        "ungraded_count": len(ungraded),
+        "ungraded_reasons": _count(ungraded),
+        "ungraded": ungraded,
         "rows_hash_scheme": ROWS_SCHEME,
         "rows_hash": rows_hash(results),
         "evidence_hash_scheme": EVIDENCE_SCHEME,
@@ -158,9 +163,12 @@ def main(argv=None):
     entry = build_entry(src.read_bytes(), workers=a.workers)
     Path(a.out).write_text(json.dumps(entry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     flagged = sum(1 for r in entry["targets"] for row in r["rows"] if row.get("status") == "FLAGGED")
-    print("study %s: keys=%d targets=%d resolved=%d skipped=%d %s flagged_rows=%d"
-          % (entry["study_id"], entry["key_count"], entry["target_count"], entry["resolved_count"],
-             entry["skipped_count"], entry["skipped_reasons"], flagged))
+    print("study %s: lines=%d targets=%d resolved=%d skipped=%d %s graded=%d ungraded=%d %s flagged_rows=%d"
+          % (entry["study_id"], entry["line_count"], entry["target_count"], entry["resolved_count"],
+             entry["skipped_count"], entry["skipped_reasons"], entry["graded_count"],
+             entry["ungraded_count"], entry["ungraded_reasons"], flagged))
+    print("list_walk_date=%s run_timestamp=%s probe_set=%s\n%s"
+          % (entry["list_walk_date"], entry["run_timestamp"], entry["probe_set_version"], entry["statement"]))
     print("source_sha256=%s\nrows_hash=%s\nevidence_hash=%s\nwrote %s"
           % (entry["source_sha256"], entry["rows_hash"], entry["evidence_hash"], a.out))
     return 0
