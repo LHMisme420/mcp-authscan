@@ -90,8 +90,9 @@ def default_resolver(host):
 
 def default_prober(target):
     from mcp_authscan import content_probe, description_probe
-    try:
-        cobs = content_probe.observe(target)
+    host = (urlsplit(target).hostname or "").lower()
+    try:  # scoped to the target's own host, as the CLI scopes a scan (monolith ALLOWED_HOSTS)
+        cobs = content_probe.observe(target, allowed_hosts={host})
     except Exception as exc:  # egress refusal or transport failure: graded as EXCLUDED
         return description_probe.grade(None, target, reason="probe error: %s" % type(exc).__name__)
     reason = next((r for r in (cobs.get("reasons") or [])
@@ -135,6 +136,7 @@ def _count(items, key="reason"):
 
 def build_entry(raw, *, resolver=default_resolver, prober=default_prober, workers=16,
                 version=None, probe_set=None, now=None, study_id=None):
+    started = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
     lines = raw.decode("utf-8").splitlines()
     targets, skipped = targets_from(lines)
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -146,7 +148,7 @@ def build_entry(raw, *, resolver=default_resolver, prober=default_prober, worker
     results = [dict({"target": u, "host": h}, **m, rows=rows) for (u, h, m), rows in zip(resolved, graded_rows)]
     ungraded = [{"target": r["target"], "reason": (r["rows"][0].get("limitation") or "excluded")}
                 for r in results if all(row.get("status") == "EXCLUDED" for row in r["rows"])]
-    run_ts = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    run_ts = started
     return {
         "study_id": study_id or "desc-study-" + uuid.uuid4().hex[:12],
         "statement": statement(run_ts),
@@ -155,7 +157,8 @@ def build_entry(raw, *, resolver=default_resolver, prober=default_prober, worker
         "line_count": len(lines),
         "target_count": len(targets),
         "list_walk_date": LIST_WALK_DATE,
-        "run_timestamp": run_ts,
+        "run_timestamp": run_ts,  # when the run started, before any lookup
+        "entry_written_at": now or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "tool_version": version or tool_version(),
         "probe_set_version": probe_set or probe_set_version(),
         "resolved_count": len(resolved),

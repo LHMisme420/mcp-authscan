@@ -78,3 +78,16 @@ def test_registry_json_records_are_targets(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("MCPAUTHSCAN_STUDY_SOURCE", str(bad))
     monkeypatch.setattr(ds, "tool_version", lambda: "0.0.0+test")
     assert ds.main(["--out", str(tmp_path / "o.json")]) == 3
+
+
+def test_default_prober_scopes_egress_to_the_target_host(monkeypatch):
+    from mcp_authscan import content_probe
+    calls = []
+
+    def fake_observe(endpoint, **kw):
+        calls.append((endpoint, kw))
+        return {"tools_items": TOOLS}
+    monkeypatch.setattr(content_probe, "observe", fake_observe)
+    rows = ds.default_prober("https://API.Example.com/mcp")
+    assert calls == [("https://API.Example.com/mcp", {"allowed_hosts": {"api.example.com"}})]
+    assert rows and all(r["status"] != "EXCLUDED" for r in rows)
