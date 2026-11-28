@@ -3,8 +3,11 @@
     python tools/description_study.py [--out PATH] [--workers N]
 
 Takes no target file argument. The target list is /home/lhmisme/sample-registry.txt
-(MCPAUTHSCAN_STUDY_SOURCE overrides the path, for tests): one URL per line, hosts already
-deduped by the walk. Each URL is kept as written, with its host. A line whose host will
+(MCPAUTHSCAN_STUDY_SOURCE overrides the path, for tests): one record per line, hosts already
+deduped by the walk. A line is a JSON record {"url", "namespace", "server_name", "headers"}
+(the registry fetch format) or a bare URL. Each url is kept as written, with its host and
+the record's server_name. A record with no url skips as no-remote. Zero usable targets
+exits 3. A line whose host will
 not resolve is skipped with reason dns and never graded; the rest are probed.
 """
 import argparse
@@ -38,13 +41,35 @@ def statement(run_ts):
             "here as skipped or ungraded, not as findings." % (LIST_WALK_DATE, run_day, gap))
 
 
+def _parse(line):
+    """A JSON record with a url field (the registry fetch format), or a bare URL."""
+    if line.startswith("{"):
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            return None, "unparseable"
+        if not isinstance(rec, dict):
+            return None, "unparseable"
+        if not isinstance(rec.get("url"), str) or not rec["url"].strip():
+            return None, "no-remote"
+        meta = {"server_name": rec["server_name"]} if isinstance(rec.get("server_name"), str) else {}
+        return (rec["url"].strip(), meta), None
+    return (line, {}), None
+
+
 def targets_from(lines):
-    """(url, host) per line, exact duplicate lines collapsed, order kept. Plus unusable lines."""
+    """One target per record, url kept as written with its host; exact duplicate urls
+    collapse, order kept. Plus the lines that could not be used, with reasons."""
     seen, out, bad = set(), [], []
     for n, line in enumerate(lines, 1):
-        url = line.strip()
-        if not url or url.startswith("#"):
+        line = line.strip()
+        if not line or line.startswith("#"):
             continue
+        got, why = _parse(line)
+        if got is None:
+            bad.append({"line": n, "reason": why})
+            continue
+        url, meta = got
         parts = urlsplit(url)
         host = (parts.hostname or "").lower()
         if parts.scheme not in ("http", "https") or not host:
@@ -52,7 +77,7 @@ def targets_from(lines):
             continue
         if url not in seen:
             seen.add(url)
-            out.append((url, host))
+            out.append((url, host, meta))
     return out, bad
 
 
@@ -115,10 +140,10 @@ def build_entry(raw, *, resolver=default_resolver, prober=default_prober, worker
     with ThreadPoolExecutor(max_workers=workers) as ex:
         ok = list(ex.map(lambda t: resolver(t[1]), targets))
     resolved = [t for t, good in zip(targets, ok) if good]
-    skipped += [{"target": u, "host": h, "reason": "dns"} for (u, h), good in zip(targets, ok) if not good]
+    skipped += [{"target": u, "host": h, "reason": "dns"} for (u, h, _m), good in zip(targets, ok) if not good]
     with ThreadPoolExecutor(max_workers=workers) as ex:
         graded_rows = list(ex.map(lambda t: prober(t[0]), resolved))
-    results = [{"target": u, "host": h, "rows": rows} for (u, h), rows in zip(resolved, graded_rows)]
+    results = [dict({"target": u, "host": h}, **m, rows=rows) for (u, h, m), rows in zip(resolved, graded_rows)]
     ungraded = [{"target": r["target"], "reason": (r["rows"][0].get("limitation") or "excluded")}
                 for r in results if all(row.get("status") == "EXCLUDED" for row in r["rows"])]
     run_ts = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -161,6 +186,9 @@ def main(argv=None):
     import mcp_authscan
     print("mcp-authscan package version: %s (%s)" % (tool_version(), mcp_authscan.__file__))
     entry = build_entry(src.read_bytes(), workers=a.workers)
+    if not entry["target_count"]:
+        print("no usable targets in %s: %s" % (src, entry["skipped_reasons"]), file=sys.stderr)
+        return 3
     Path(a.out).write_text(json.dumps(entry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     flagged = sum(1 for r in entry["targets"] for row in r["rows"] if row.get("status") == "FLAGGED")
     print("study %s: lines=%d targets=%d resolved=%d skipped=%d %s graded=%d ungraded=%d %s flagged_rows=%d"

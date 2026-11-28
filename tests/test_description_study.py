@@ -55,3 +55,26 @@ def test_study_hash_changes_when_one_row_flips():
     row = flipped[1]["rows"][0]
     row["status"] = "FLAGGED" if row["status"] != "FLAGGED" else "CLEAN"
     assert ds.rows_hash(flipped) != e["rows_hash"]
+
+
+def test_registry_json_records_are_targets(tmp_path, monkeypatch, capsys):
+    lines = [
+        '{"url": "https://api.inference.sh/mcp", "namespace": "ac.inference.sh", "server_name": "ac.inference.sh/mcp", "headers": []}',
+        '{"url": "https://apexai.academy/mcp", "namespace": "academy.apexai", "server_name": "academy.apexai/apex-ai-academy", "headers": [{"name": "Authorization"}]}',
+        '{"namespace": "x.none", "server_name": "x.none/a", "headers": []}',
+        '{not json',
+    ]
+    seen = []
+    e = _entry(lines, seen=seen)
+    assert seen == ["https://api.inference.sh/mcp", "https://apexai.academy/mcp"]
+    assert e["line_count"] == 4 and e["target_count"] == 2
+    assert e["skipped_reasons"] == {"no-remote": 1, "unparseable": 1}
+    t = {r["target"]: r for r in e["targets"]}
+    assert t["https://apexai.academy/mcp"]["server_name"] == "academy.apexai/apex-ai-academy"
+    assert set(t["https://apexai.academy/mcp"]) == {"target", "host", "server_name", "rows"}
+    assert t["https://api.inference.sh/mcp"]["host"] == "api.inference.sh"
+    bad = tmp_path / "bad.txt"
+    bad.write_text("{not json\n")
+    monkeypatch.setenv("MCPAUTHSCAN_STUDY_SOURCE", str(bad))
+    monkeypatch.setattr(ds, "tool_version", lambda: "0.0.0+test")
+    assert ds.main(["--out", str(tmp_path / "o.json")]) == 3
