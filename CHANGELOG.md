@@ -11,6 +11,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); this project
 aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.1.53] - 2026-11-29
+
+**Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
+- `mcp_authscan-1.1.53-py3-none-any.whl`: `7ad4fb4efa35faa0780ed178e4d8e95db91dec71533393029fdfde992642f67b` (commit `4dcb67c`, SOURCE_DATE_EPOCH 1795967055)
+
+
 ### Changed
 
 - A zero-auth MEDIUM is no longer credited on an unauthenticated initialize alone. It is withdrawn when a later call in the same run was refused with 401 or 403, so a server that completes the handshake before demanding a credential no longer produces a finding.
