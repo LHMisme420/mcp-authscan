@@ -11,6 +11,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); this project
 aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+
+- A zero-auth MEDIUM is no longer credited on an unauthenticated initialize alone. It is withdrawn when a later call in the same run was refused with 401 or 403, so a server that completes the handshake before demanding a credential no longer produces a finding.
+- The report now writes NO_SURFACE_DEMONSTRATED when no zero-auth finding survives, rather than claiming detection from a finding that was withdrawn.
+- Grading only. Probe set unchanged (2026.11.28.3).
+
 
 
 

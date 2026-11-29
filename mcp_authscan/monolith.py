@@ -3280,7 +3280,7 @@ def main():
         "probes": probes,
         "target": args.target,
         "scan_mode": scan_mode,
-        "discovery_status": discovery_status_of(discovery_info),
+        "discovery_status": (discovery_status_of(discovery_info) if discovery_status_of(discovery_info) != "ZERO_AUTH_DETECTED" or any(f.get("rule") == "ZERO-AUTH" for f in F) else "NO_SURFACE_DEMONSTRATED"),
         "probe_set_version": PROBE_SET_VERSION,
         "description_probe": ({"rules_version": _dp.RULES["rules_version"],
                                "phrases_version": _dp.PHRASES["phrases_version"],
@@ -3400,14 +3400,14 @@ def main():
     except EgressRefusalError as e:
         print('[!] %s' % e,file=sys.stderr)
         tools_digest={'captured':False,'endpoint':args.target,'reason':'egress refused at capture'}
-    if tools_digest.get('unauthenticated_session') and _tc_out != 'REFUSED' and not any(f.get('rule')=='ZERO-AUTH' for f in F):
+    if tools_digest.get('unauthenticated_session') and (tools_digest.get('tool_count') or _tc_out == 'EXECUTED') and _tc_out != 'REFUSED' and not any(f.get('rule')=='ZERO-AUTH' for f in F):
         tools_seen=tools_digest.get('tool_count') or 0
         F.append({
             'rule':'ZERO-AUTH',
             'severity':'HIGH' if tools_seen else 'MEDIUM',
             'severity_basis':_tc_basis,
             'title':'Unauthenticated MCP endpoint',
-            'evidence':'initialize and tools/list accepted with no credential presented',
+            'evidence':'initialize accepted with no credential presented; %s tool(s) listed without a credential' % tools_seen,
             'confidence':'HIGH',
             'file':args.target,
             'line':0,
@@ -3421,6 +3421,9 @@ def main():
             'interpretation':_tc_interp,
             'remediation':'Implement authentication and authorization controls for all MCP endpoints.',
         })
+    if tools_digest.get('http_status') in (401, 403):
+        for z in list(filter(lambda y: y.get('rule') == 'ZERO-AUTH', F)): F.remove(z)
+    if canonical_payload["discovery_status"] == "ZERO_AUTH_DETECTED" and not any(f.get("rule") == "ZERO-AUTH" for f in F): canonical_payload["discovery_status"] = "NO_SURFACE_DEMONSTRATED"
     # Exit is decided here, after the last change to F, so the report cannot disagree with its exit code.
     exit_code, exit_condition = decide_exit(F, probe_status, scan_mode, args.fail_on, zero_testable, halted=halted)
     canonical_payload["exit_condition"] = exit_condition
