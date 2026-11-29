@@ -266,7 +266,7 @@ export default function VerifyReport() {
           </p>
           <p>
             Under verdict-v3, probe statuses sit outside the hash; verdict-v4 includes graded probe rows.
-            Only a verified sig_version 3 or 4 signature authenticates them;
+            Only a verified sig_version 3, 4 or 5 signature authenticates them;
             for every other report, including one with a valid older signature, this page says
             the probe statuses are NOT VERIFIED. Signatures are checked against a pinned key history:
             a key withdrawn from publication rejects every signature, because a report carries no
@@ -276,6 +276,14 @@ export default function VerifyReport() {
             Read the scope section of a report to see what was authorized and what was not tested.
             Neither answer proves that the server was secure. A hash cannot tell you which field changed.
             Malformed input is reported as UNREADABLE with a reason.
+          </p>
+          <p>
+            Signature forms 1–5 are supported. Form 5 also signs the deployment acknowledgment;
+            verifying that signature authenticates the scanner’s record, not an independent
+            observation of the deployment. Operations are authenticated only when declared.
+            Description rule IDs such as DESC-0 can occur for several tools. Comparison uses
+            display-instance-v1: the rule ID and its hashed row name identify each description
+            instance. Ambiguous repeated instances cannot be compared; no rows are discarded.
           </p>
           <div className="verify-support-note">
             <strong>Supported format</strong>

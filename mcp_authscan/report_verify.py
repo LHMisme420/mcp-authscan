@@ -121,6 +121,16 @@ def probe_rows(probes):
     return sorted(rows, key=serialize)
 
 
+def _check_description_rows(probes):
+    """Keep displayed description evidence consistent with the scanner's hashed name."""
+    for p in probes:
+        if p.get("probe_class") != "description" or p.get("status") != "FLAGGED":
+            continue
+        want = "@%s:%s" % (p.get("offset"), json.dumps(p.get("substring"), ensure_ascii=True))
+        if not str(p.get("name", "")).endswith(want):
+            raise ValueError("description row fields disagree with its hashed name: %r" % (p.get("name"),))
+
+
 def canonical_report(payload, findings):
     scheme = payload.get("hash_scheme", HASH_SCHEME)
     if scheme not in HASH_SCHEMES:
@@ -134,6 +144,10 @@ def canonical_report(payload, findings):
     if scheme == HASH_SCHEME_V4:
         result["hash_scheme"] = scheme
         result["probes"] = probe_rows(payload["probes"])
+        # 2026.11.28.1/.2 predate the quoted-substring name contract. Keep
+        # those historical reports readable under their original projection.
+        if payload.get("probe_set_version") == "2026.11.28.3":
+            _check_description_rows(payload["probes"])
     # Sorting by covered content makes timestamps and database insertion order
     # irrelevant. Preserve duplicates: two identical findings still count twice.
     result["findings"] = sorted(
@@ -276,8 +290,11 @@ SIG_VERSION_GRADED = 1     # signed bytes: canonical graded report (the report_h
 SIG_VERSION_EVIDENCE = 2   # signed bytes: canonical {"sig_version": 2, "evidence": ..., "report": ...}
 SIG_VERSION_PROVENANCE = 3
 SIG_VERSION_OPERATIONS = 4  # adds content_observed (with its operations list) to the form-3 bytes
-SIG_VERSIONS = (SIG_VERSION_GRADED, SIG_VERSION_EVIDENCE, SIG_VERSION_PROVENANCE, SIG_VERSION_OPERATIONS)
+SIG_VERSION_DEPLOYMENT = 5
+SIG_VERSIONS = (SIG_VERSION_GRADED, SIG_VERSION_EVIDENCE, SIG_VERSION_PROVENANCE, SIG_VERSION_OPERATIONS,
+                SIG_VERSION_DEPLOYMENT)
 CONTENT_KEY = "content_observed"
+DEPLOYMENT_KEY = "deployment_acknowledgment"
 OPERATIONS = ("initialize", "tools/list", "prompts/list", "resources/list")
 
 
@@ -311,8 +328,18 @@ def operations_binding(payload):
     return co
 
 
+def deployment_binding(payload):
+    """Validate the exact form-5 record shape used by the published scanner."""
+    if DEPLOYMENT_KEY not in payload:
+        return None
+    from mcp_authscan.deployment_record import record_structure
+    return record_structure(payload[DEPLOYMENT_KEY])
+
+
 def sig_version_for(payload):
     """The sig_version a new signature over ``payload`` must declare."""
+    if DEPLOYMENT_KEY in payload:
+        return SIG_VERSION_DEPLOYMENT
     if PROVENANCE_KEY in payload:
         return SIG_VERSION_OPERATIONS if operations_binding(payload) is not None else SIG_VERSION_PROVENANCE
     return SIG_VERSION_EVIDENCE if EVIDENCE_KEY in payload else SIG_VERSION_GRADED
@@ -336,6 +363,9 @@ def signed_content(payload, findings):
         raise ValueError(f"sig_version: unknown value {version!r}")
     canonical = canonical_report(payload, findings)
     ev = evidence_binding(payload)
+    if version != SIG_VERSION_DEPLOYMENT and DEPLOYMENT_KEY in payload:
+        raise ValueError("sig_version: %d does not cover deployment_acknowledgment; it requires sig_version 5"
+                         % version)
     if version == SIG_VERSION_GRADED:
         if ev is not None:
             raise ValueError("sig_version: 1 does not cover an evidence field; evidence requires sig_version 2")
@@ -354,6 +384,16 @@ def signed_content(payload, findings):
     if version == SIG_VERSION_PROVENANCE:
         if ops is not None:
             raise ValueError("sig_version: 3 does not cover content_observed.operations; operations require sig_version 4")
+        return serialize(body)
+    if version == SIG_VERSION_DEPLOYMENT:
+        dap = deployment_binding(payload)
+        if dap is None:
+            raise ValueError("sig_version: 5 requires a deployment_acknowledgment field")
+        if ops is None and payload.get(CONTENT_KEY) not in (None, {}):
+            raise ValueError("content_observed: sig_version 5 covers content_observed only when it "
+                             "declares operations")
+        body[CONTENT_KEY] = ops
+        body[DEPLOYMENT_KEY] = dap
         return serialize(body)
     if ops is None:
         raise ValueError("sig_version: 4 requires content_observed.operations")

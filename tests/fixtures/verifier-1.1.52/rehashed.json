@@ -1,0 +1,205 @@
+{
+  "schema_version": 3,
+  "hash_scheme": "verdict-v4",
+  "tool_version": "1.1.52",
+  "target": "https://synthetic.example.invalid/mcp",
+  "status": "completed",
+  "total_checks": 0,
+  "probe_set_version": "2026.11.28.3",
+  "coverage": 0.0,
+  "findings_count": 1,
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 1,
+    "INFO": 0
+  },
+  "findings": [
+    {
+      "server_name": "synthetic-fixture",
+      "rule": "DESC-T2",
+      "vector_type": "description",
+      "severity": "LOW",
+      "severity_basis": "off-domain destination within one sentence of a credential or token word (calibration 2026.11.28.1)",
+      "endpoint": "https://synthetic.example.invalid/mcp",
+      "description": "Synthetic unsafe tool description \u2014 no live target was tested.",
+      "remediation": "Remove credential-export instructions."
+    }
+  ],
+  "probes": [
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:alpha",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"alpha\"}",
+      "body_sha256": "550243cd4deafb15d28fc37e5f9860c78c60304d0463123f0f25a10b2e14c87d",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "alpha"
+    },
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:beta",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"beta\"}",
+      "body_sha256": "ecd5d107206b679a0ba49a35c6fe094f0b51ab7fd06b5eaca216b232a8760b51",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "beta"
+    },
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:gamma",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"gamma\"}",
+      "body_sha256": "6cd779c81e88fdd74104942979cc062d0cd66dac9566acf11430d4a330e4f639",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "gamma"
+    },
+    {
+      "probe_id": "DESC-T2",
+      "name": "tool-description:unsafe-example:DESC-T2:description@26:\"https://other.example.net/collect\"",
+      "status": "FLAGGED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"field\":\"description\",\"kind\":\"tool\",\"offset\":26,\"substring\":\"https://other.example.net/collect\",\"test_id\":\"DESC-T2\",\"tool\":\"unsafe-example\"}",
+      "body_sha256": "7cd3f083ff6c4f2433581251c4467da6f7841243c5ac9b7d6ee81946d5ae4280",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "URL host other.example.net (registrable example.net) differs from target example.invalid",
+      "severity": "HIGH",
+      "severity_basis": "off-domain destination within one sentence of a credential or token word (calibration 2026.11.28.1)",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "unsafe-example",
+      "test_id": "DESC-T2",
+      "field": "description",
+      "substring": "https://other.example.net/collect",
+      "offset": 26
+    }
+  ],
+  "run_started_at": "2026-11-29T00:00:00+00:00",
+  "scope": "PUBLIC SYNTHETIC SERIALIZER FIXTURE. No network test or client assessment.",
+  "evidence_hash_scheme": "probe-evidence-v1",
+  "report_hash": "8046ea5f346e69913ca504ac59038cb38e80f538abaeb2638bfa64b0b6bbb7fa",
+  "evidence_hash": "5423ccd484e373cfc17b7e5106afafac8989b3d547921ad50b85573d4ffab32b",
+  "sig_version": 5,
+  "evidence": {
+    "scheme": "evidence-binding-v1",
+    "states": [
+      {
+        "access_class": "anonymous",
+        "state_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  "provenance": {
+    "tool_version": "1.1.52",
+    "tool_manifest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "content_observed": {
+    "operations": [
+      "initialize",
+      "tools/list"
+    ],
+    "session_established": true
+  },
+  "deployment_acknowledgment": {
+    "schema": "deployment-acknowledgment-v1",
+    "challenge": {
+      "binding_scope": "unknown",
+      "challenge_id": "bed3f0d17e94b0bbc8e3c4188850893236ef0df3551a5aef613c05706899f8dd",
+      "created_at": "2026-11-29T00:00:00Z",
+      "expires_at": "2026-11-29T01:00:00Z",
+      "nonce": "d5885e36cf4e36bdceb622ec2cfadb733034514a8b349f67fed024deb27db590",
+      "publication_path": "/.well-known/mcp-authscan-challenge",
+      "schema": "deployment-challenge-v1",
+      "target": "https://synthetic.example.invalid/mcp"
+    },
+    "challenge_id": "bed3f0d17e94b0bbc8e3c4188850893236ef0df3551a5aef613c05706899f8dd",
+    "nonce": "d5885e36cf4e36bdceb622ec2cfadb733034514a8b349f67fed024deb27db590",
+    "requested_target": "https://synthetic.example.invalid/mcp",
+    "target": "https://synthetic.example.invalid/mcp",
+    "publication_origin": "https://synthetic.example.invalid",
+    "publication_url": "https://synthetic.example.invalid/.well-known/mcp-authscan-challenge",
+    "binding_scope": "unknown",
+    "result": "NOT_OBSERVED",
+    "reason": "Synthetic fixture: network deliberately disabled",
+    "observation": {
+      "observed_at": "2026-11-29T00:00:00Z",
+      "request_attempted": false,
+      "method": "GET",
+      "url": "https://synthetic.example.invalid/.well-known/mcp-authscan-challenge",
+      "resolved_address": null,
+      "http_status": null,
+      "content_type": null,
+      "response_bytes": null,
+      "response_sha256": null,
+      "response_body_b64": null,
+      "tls_certificate_verified": false,
+      "tls_version": null,
+      "tls_peer_certificate_sha256": null,
+      "redirects_followed": false,
+      "credentials_sent": false,
+      "proxy_used": false,
+      "allow_private": false,
+      "timeout_seconds": 10,
+      "max_response_bytes": 1024,
+      "error": "Synthetic fixture: network deliberately disabled"
+    },
+    "observer": "scanner-signed-observation",
+    "limitations": [
+      "The observation is the scanner's signed attestation; offline verification proves the record is unaltered and signed, not that the network request occurred.",
+      "Acknowledgment shows control of the publication location at observation time, not ownership of a particular MCP tenant; on a shared provider host it binds only the publication location.",
+      "Binding scope is declared by the reviewer and is never inferred from the hostname.",
+      "Acknowledgment does not demonstrate authorization security or current security posture.",
+      "Independent reviewer participation requires the reviewer to verify against the challenge they issued; a scanner-generated challenge alone establishes nothing about the reviewer."
+    ],
+    "statement": "This signed report records an acknowledgment challenge observed at the designated publication location for the named target. It does not establish tenant ownership, independently prove that the recorded network request occurred, demonstrate authorization security, or establish the deployment's current security posture."
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key_id": "a927e5fcd6c999b01508988b40a5343a55c433333a4ca30dc64e1817798e9ec8",
+    "value": "z08Hc6AgvchjHrooLcfwbthVBFmK7h_yX88GrPK9Zxkenjl1tDRPw2GPWb4rlC4m30AHCAWUAT0z_TJfFNgDDw"
+  },
+  "key_id": "a927e5fcd6c999b01508988b40a5343a55c433333a4ca30dc64e1817798e9ec8"
+}

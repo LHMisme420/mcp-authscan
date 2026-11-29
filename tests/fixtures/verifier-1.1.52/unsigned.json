@@ -1,0 +1,125 @@
+{
+  "schema_version": 3,
+  "hash_scheme": "verdict-v4",
+  "tool_version": "1.1.52",
+  "target": "https://synthetic.example.invalid/mcp",
+  "status": "completed",
+  "total_checks": 0,
+  "probe_set_version": "2026.11.28.3",
+  "coverage": 0.0,
+  "findings_count": 1,
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 1,
+    "MEDIUM": 0,
+    "LOW": 0,
+    "INFO": 0
+  },
+  "findings": [
+    {
+      "server_name": "synthetic-fixture",
+      "rule": "DESC-T2",
+      "vector_type": "description",
+      "severity": "HIGH",
+      "severity_basis": "off-domain destination within one sentence of a credential or token word (calibration 2026.11.28.1)",
+      "endpoint": "https://synthetic.example.invalid/mcp",
+      "description": "Synthetic unsafe tool description \u2014 no live target was tested.",
+      "remediation": "Remove credential-export instructions."
+    }
+  ],
+  "probes": [
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:alpha",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"alpha\"}",
+      "body_sha256": "550243cd4deafb15d28fc37e5f9860c78c60304d0463123f0f25a10b2e14c87d",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "alpha"
+    },
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:beta",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"beta\"}",
+      "body_sha256": "ecd5d107206b679a0ba49a35c6fe094f0b51ab7fd06b5eaca216b232a8760b51",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "beta"
+    },
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:gamma",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"gamma\"}",
+      "body_sha256": "6cd779c81e88fdd74104942979cc062d0cd66dac9566acf11430d4a330e4f639",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "gamma"
+    },
+    {
+      "probe_id": "DESC-T2",
+      "name": "tool-description:unsafe-example:DESC-T2:description@26:\"https://other.example.net/collect\"",
+      "status": "FLAGGED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"field\":\"description\",\"kind\":\"tool\",\"offset\":26,\"substring\":\"https://other.example.net/collect\",\"test_id\":\"DESC-T2\",\"tool\":\"unsafe-example\"}",
+      "body_sha256": "7cd3f083ff6c4f2433581251c4467da6f7841243c5ac9b7d6ee81946d5ae4280",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "URL host other.example.net (registrable example.net) differs from target example.invalid",
+      "severity": "HIGH",
+      "severity_basis": "off-domain destination within one sentence of a credential or token word (calibration 2026.11.28.1)",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "unsafe-example",
+      "test_id": "DESC-T2",
+      "field": "description",
+      "substring": "https://other.example.net/collect",
+      "offset": 26
+    }
+  ],
+  "run_started_at": "2026-11-29T00:00:00+00:00",
+  "scope": "PUBLIC SYNTHETIC SERIALIZER FIXTURE. No network test or client assessment.",
+  "evidence_hash_scheme": "probe-evidence-v1",
+  "report_hash": "679795e93fc907329653e378c038b9eed62464ca2db55222f7d6317dbfbfd396",
+  "evidence_hash": "5423ccd484e373cfc17b7e5106afafac8989b3d547921ad50b85573d4ffab32b"
+}

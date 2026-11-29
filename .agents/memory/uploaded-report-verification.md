@@ -52,3 +52,18 @@ so valid reports became UNKNOWN KEY despite correct signed bytes.
 
 **How to apply:** Report local and live results separately; an empty or absent
 registry is a release blocker, not a test-fixture detail.
+
+When extending compatibility, validate the current published wheel's exact
+signed bytes and pinned catalog, and keep old probe-set validation contracts
+separate from new display checks.
+
+**Why:** Description rows gained hashed substring names after their first
+release. Applying that new validation to earlier valid reports would reject
+history even though their canonical hash projection did not change. Repeated
+description rule IDs identify applications of a rule, not missing probe runs.
+
+**How to apply:** Preserve every historical row. Comparison may use an explicitly
+versioned identity made only from already-graded fields, refusing ambiguous
+instances rather than deduplicating or deriving identity from row order.
+Use isolated synthetic trust anchors only for tests; retain independent checks
+with the unchanged published registry and distinguish Preview from production.

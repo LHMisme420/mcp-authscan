@@ -84,6 +84,21 @@ test('malformed input, duplicate ids and missing schemes cannot be identical', (
   assert.match(compareReportGrades(first, changed(copy => copy.probes.push(copy.probes[0]))).reason, /duplicate probe id 1/);
 });
 
+test('display-instance-v1 matches repeated description rule IDs by hashed name, not order', () => {
+  const fixture = readFileSync('tests/fixtures/verifier-1.1.52/unsigned.json', 'utf8');
+  const other = JSON.parse(fixture);
+  other.probes.reverse();
+  assert.equal(compareReportGrades(fixture, JSON.stringify(other)).outcome, 'identical');
+  const row = other.probes.find((p: any) => p.probe_id === 'DESC-0');
+  row.status = 'EXCLUDED';
+  const result = compareReportGrades(fixture, JSON.stringify(other));
+  assert.equal(result.outcome, 'different');
+  assert.equal(result.probes[0].probeId, 'DESC-0');
+  assert.equal(result.probes[0].first!.name, row.name);
+  other.probes.push({ ...row });
+  assert.equal(compareReportGrades(fixture, JSON.stringify(other)).outcome, 'unavailable');
+});
+
 test('both reports use the same single-file verification transport without changing bytes', async t => {
   const original = globalThis.fetch;
   const requests: { url: unknown; body: unknown; signal: unknown }[] = [];

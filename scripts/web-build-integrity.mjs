@@ -42,6 +42,7 @@ export async function sourceSnapshot(root) {
     'mcp_authscan/verify_upload.py',
     // The site's verdicts are decided by this engine and its pinned data files.
     'mcp_authscan/verification.py', 'mcp_authscan/key_history.json',
+    'mcp_authscan/deployment_record.py',
     'mcp_authscan/probe_set_catalog.json', 'mcp_authscan/releases.py',
     'mcp_authscan/report_evidence_validation.py',
     'mcp_authscan/findings_schema.py', 'mcp_authscan/monolith.py',

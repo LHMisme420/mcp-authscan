@@ -43,7 +43,7 @@ ENGINE = "mcp-authscan-verify/1"
 STAGES = ("catalog", "format", "integrity", "authenticity")
 
 # Immutable expected digests. Never derive either value from the loaded file.
-CATALOG_SHA256 = "f055f8b91ba8b7a5f46afee32a2769d0740bb153a85b5aacfbc38f3485f4bd92"
+CATALOG_SHA256 = "3d4a9cece1efc12823a982f909b00202cda2c2410dc055b42e9420dcf0be306c"
 KEY_HISTORY_SHA256 = "d2b99e9713f749956dc087a8a19f08611b43f8e93de22dd1427a0898d62f54b7"
 
 NOT_CHECKED = "NOT CHECKED"
@@ -67,6 +67,8 @@ COVERS = {
     rv.SIG_VERSION_PROVENANCE: ("graded report", "evidence", "probes", "provenance"),
     rv.SIG_VERSION_OPERATIONS: ("graded report", "evidence", "probes", "provenance",
                                 "content_observed.operations"),
+    rv.SIG_VERSION_DEPLOYMENT: ("graded report", "evidence", "probes", "provenance",
+                                "content_observed.operations", "deployment_acknowledgment"),
 }
 # Authenticity verdicts that fail the stage. NOT SIGNED and NOT CHECKED do not:
 # they mean authenticity was not established, not that it was contradicted.
@@ -228,10 +230,12 @@ def _coverage(verdict, sig_version):
                 "reason": f"sig_version {sig_version} does not cover {name}; {needs}."}
 
     return covers, {
-        "probe_statuses": component("probes", "only sig_version 3 or 4 covers probe statuses"),
-        "operations": component("content_observed.operations", "only sig_version 4 covers operations"),
+        "probe_statuses": component("probes", "only sig_version 3 or later covers probe statuses"),
+        "operations": component("content_observed.operations", "only sig_version 4 or 5 covers operations"),
         "evidence": component("evidence", "sig_version 2 or later covers evidence"),
         "provenance": component("provenance", "sig_version 3 or later covers provenance"),
+        "deployment_acknowledgment": component("deployment_acknowledgment",
+                                               "only sig_version 5 covers deployment_acknowledgment"),
     }
 
 
@@ -273,7 +277,9 @@ def _authenticity(payload, findings, legacy, integrity_verdict, anchor, anchor_e
         message = str(error)
         component = ("sig_version" if message.startswith("sig_version") else
                      "evidence" if message.startswith("evidence") else
-                     "content_observed" if message.startswith("content_observed") else "provenance")
+                     "content_observed" if message.startswith("content_observed") else
+                     "deployment_acknowledgment" if message.startswith("deployment_acknowledgment") else
+                     "provenance")
         return result("DIVERGENCE", f"Signed-content component differs or cannot be reconstructed: {component}.", key_id)
     if entry["status"] != "active":
         where = f" in commit {entry['withdrawn_commit']}" if entry.get("withdrawn_commit") else ""
@@ -431,6 +437,10 @@ def verify(text, *, anchor="packaged", catalog_file=None, key_history_file=None)
     covers, components = _coverage(auth["verdict"], auth["sig_version"])
     auth["covers"] = list(covers)
     out["authenticity"] = auth
+    if auth["sig_version"] == rv.SIG_VERSION_DEPLOYMENT and components["operations"]["verdict"] == "VERIFIED":
+        if rv.operations_binding(payload) is None:
+            components["operations"] = {"verdict": "NOT VERIFIED",
+                                        "reason": "This sig_version 5 report declares no content_observed.operations."}
     out.update(components)
     if not intact:
         out["failed_stage"] = "integrity"

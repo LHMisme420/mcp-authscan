@@ -48,8 +48,13 @@ function readReport(text: string, label: string): ComparableReport {
         typeof row.name !== 'string' || typeof row.status !== 'string') {
       throw new Error(`${label} has a probe row without a valid probe id, name or status.`);
     }
-    const key = JSON.stringify(row.probe_id);
-    if (probes.has(key)) throw new Error(`${label} contains duplicate probe id ${row.probe_id}; matching is ambiguous.`);
+    // display-instance-v1: DESC-* denotes a rule applied to many tool/prompt/resource
+    // fields. Its hashed name identifies the instance, including offset/substring
+    // for flagged rows. All other probe ids retain the original unique-id contract.
+    // Never use index/order, endpoint or ungraded evidence, and never deduplicate.
+    const key = JSON.stringify(typeof row.probe_id === 'string' && row.probe_id.startsWith('DESC-')
+      ? [row.probe_id, row.name] : row.probe_id);
+    if (probes.has(key)) throw new Error(`${label} contains duplicate probe id ${row.probe_id} with ambiguous instance identity; matching is ambiguous.`);
     probes.set(key, { probe_id: row.probe_id as number | string, name: row.name, status: row.status });
   }
   const totals: JsonObject = {};

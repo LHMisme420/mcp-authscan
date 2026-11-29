@@ -118,7 +118,8 @@ def test_form_2_bytes_carry_sig_version():
     ({"evidence": EV}, "sig_version: 1 does not cover"),                 # evidence with no declared form
     ({"sig_version": 1, "evidence": EV}, "sig_version: 1 does not cover"),
     ({"sig_version": 2}, "requires an evidence field"),
-    ({"sig_version": 5, "evidence": EV}, "unknown value"),
+    # Form 5 is now supported; use an actually unknown form for this rejection.
+    ({"sig_version": 6, "evidence": EV}, "unknown value"),
     ({"sig_version": "2", "evidence": EV}, "unknown value"),
     ({"sig_version": True, "evidence": EV}, "unknown value"),
 ])
