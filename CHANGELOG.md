@@ -15,7 +15,7 @@ aims to follow [Semantic Versioning](https://semver.org/).
 ## [1.1.53] - 2026-11-29
 
 **Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
-- `mcp_authscan-1.1.53-py3-none-any.whl`: `7ad4fb4efa35faa0780ed178e4d8e95db91dec71533393029fdfde992642f67b` (commit `4dcb67c`, SOURCE_DATE_EPOCH 1795967055)
+- `mcp_authscan-1.1.53-py3-none-any.whl`: `0a96b719b309068d2c5ec8f7b618729cac0ccb1689993fbb8c5a2b5ac2990a07` (commit `4dcb67c`, SOURCE_DATE_EPOCH 1795967055)
 
 
 ### Changed
