@@ -19,7 +19,9 @@ def _owned_version(dist, here):
         url = json.loads(dist.read_text("direct_url.json") or "{}").get("url", "")
     except Exception:
         url = ""
-    if url.startswith("file://") and Path(unquote(urlparse(url).path)).resolve() == here.parent.parent:
+    # Editable install from the repository root (pyproject.toml) or from the package
+    # directory (mcp_authscan/pyproject.toml, which CI uses): both own this tree.
+    if url.startswith("file://") and Path(unquote(urlparse(url).path)).resolve() in (here.parent.parent, here.parent):
         return dist.version
     return dist.version + "+not-this-tree"
 
