@@ -296,11 +296,10 @@ def _authenticity(payload, findings, legacy, integrity_verdict, anchor, anchor_e
     except InvalidSignature:
         covered = ", ".join(COVERS[sig_version])
         if integrity_verdict == "INTACT":
-            outside = [c for c in COVERS[sig_version] if c != "graded report"]
-            where = " / ".join(outside) if outside else "the signature value only"
-            reason = (f"Signature does not verify over the sig_version {sig_version} signed content ({covered}). "
-                      f"report_hash is intact, so graded content is unchanged; the change is in {where}, "
-                      "or in the signature value.")
+            reason = ("The graded content matches the currently stored report_hash, but the signature does not verify. "
+                      "Graded content may have been modified and rehashed, or other signed content or the signature "
+                      "itself may have changed. A matching hash alone cannot establish which content the original "
+                      "signer authenticated.")
         else:
             reason = (f"Signature does not verify over the sig_version {sig_version} signed content ({covered}). "
                       "Graded content also differs from the stored report_hash.")

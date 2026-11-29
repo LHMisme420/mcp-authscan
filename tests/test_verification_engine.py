@@ -158,8 +158,33 @@ def test_status_flip_with_probe_covering_signature_is_rejected(sig_version):
     assert after["authenticity"]["verdict"] == "SIGNATURE INVALID"
     assert after["failed_stage"] == "authenticity"
     reason = after["authenticity"]["reason"]
-    assert "report_hash is intact" in reason and "probes" in reason and f"sig_version {sig_version}" in reason
+    assert "matches the currently stored report_hash" in reason
+    assert "may have been modified and rehashed" in reason
+    assert "graded content is unchanged" not in reason
     assert after["probe_statuses"]["verdict"] == "NOT VERIFIED"
+
+
+@pytest.mark.parametrize("sig_version", [1, 2, 3, 4])
+def test_rehashed_modified_graded_content_does_not_claim_original_content_unchanged(sig_version):
+    key = Ed25519PrivateKey.generate()
+    original = _sign(_report(sig_version), key)
+    modified = copy.deepcopy(original)
+    modified["findings"][0]["severity"] = "LOW"
+    modified["severity_counts"] = rv.severity_counts(modified["findings"])
+    modified["report_hash"] = rv.compute(modified, modified["findings"])[0]
+    assert modified["report_hash"] != original["report_hash"]
+    assert modified["signature"] == original["signature"]
+    assert _run(original, anchor=_anchor(key))["authenticity"]["verdict"] == "SIGNED BY"
+
+    result = _run(modified, anchor=_anchor(key))
+    assert result["integrity"]["verdict"] == "INTACT"
+    assert result["authenticity"]["verdict"] == "SIGNATURE INVALID"
+    assert result["authenticity"]["reason"] == (
+        "The graded content matches the currently stored report_hash, but the signature does not verify. "
+        "Graded content may have been modified and rehashed, or other signed content or the signature "
+        "itself may have changed. A matching hash alone cannot establish which content the original "
+        "signer authenticated."
+    )
 
 
 @pytest.mark.parametrize("sig_version", [None, 1, 2])
@@ -387,7 +412,8 @@ def test_status_flip_on_the_published_report_is_rejected_everywhere(tmp_path, ca
     r = V.verify(path.read_bytes())
     assert r["integrity"]["verdict"] == "INTACT"
     assert r["authenticity"]["verdict"] == "SIGNATURE INVALID" and r["failed_stage"] == "authenticity"
-    assert "probes" in r["authenticity"]["reason"] and r["probe_statuses"]["verdict"] == "NOT VERIFIED"
+    assert "other signed content" in r["authenticity"]["reason"]
+    assert r["probe_statuses"]["verdict"] == "NOT VERIFIED"
 
     assert verify.main([str(path)]) == 1
     assert capsys.readouterr().out.splitlines()[0] == "AUTHENTICITY"
