@@ -265,6 +265,12 @@ export default function VerifyReport() {
             not to excluded fields such as timestamps.
           </p>
           <p>
+            What is signed is the graded content of each finding and each probe row. The raw HTTP
+            exchange shown underneath a finding, meaning the request method and body, the response
+            status and body, and the one-line evidence statement, sits outside both the hash and the
+            signature. Treat it as context, not as signed evidence.
+          </p>
+          <p>
             Under verdict-v3, probe statuses sit outside the hash; verdict-v4 includes graded probe rows.
             Only a verified sig_version 3 or 4 signature authenticates them;
             for every other report, including one with a valid older signature, this page says
