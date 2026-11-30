@@ -4,6 +4,8 @@
 
 [![Tracked by Cyber Toolchain](https://cybertoolchain.io/badge.svg)](https://cybertoolchain.io/tools/mcp-authscan/)
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/lhmisme420/mcp-authscan)](https://m8ven.ai/mcp/lhmisme420/mcp-authscan?s=readme)
+
 Auth scanner for live MCP servers.
 
 ## What this tests that other scanners do not
