@@ -402,7 +402,7 @@ def verify(text, *, anchor="packaged", catalog_file=None, key_history_file=None)
 
     # 2b. probe-evidence-v1, required with verdict-v4 and absent before it
     ev_scheme = ev_claimed = ev_actual = None
-    if scheme == rv.HASH_SCHEME_V4 and not legacy:
+    if scheme in (rv.HASH_SCHEME_V4, rv.HASH_SCHEME_V5) and not legacy:
         ev_scheme, ev_claimed = payload.get("evidence_hash_scheme"), payload.get("evidence_hash")
         if ev_scheme != rv.EVIDENCE_HASH_SCHEME or not isinstance(ev_claimed, str) or not _HEX64.fullmatch(ev_claimed):
             return bad("A verdict-v4 report requires evidence_hash_scheme " + rv.EVIDENCE_HASH_SCHEME
@@ -423,7 +423,7 @@ def verify(text, *, anchor="packaged", catalog_file=None, key_history_file=None)
                    "Graded content does not match the stored hash; a hash cannot identify which field changed.")
         + (" Probe rows (id, name, status, http status, body digest, prerequisite met, limitation, severity) are "
            "inside this verdict-v4 hash; observed headers, excerpts and content_observed are outside it."
-           if scheme == rv.HASH_SCHEME_V4 else
+           if scheme in (rv.HASH_SCHEME_V4, rv.HASH_SCHEME_V5) else
            " Probe statuses and content_observed are outside this hash; only a verified signature covers them."
            if not legacy else
            " LEGACY: pre-schema-3 report (releases " + ", ".join(rv.LEGACY_RELEASES) + "), checked with that"

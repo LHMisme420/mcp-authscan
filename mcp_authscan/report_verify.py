@@ -72,14 +72,19 @@ def compute_legacy(payload, findings):
 # request ids) stay out: only the graded meaning of each row is committed to.
 # body_sha256 is committed to separately, by evidence_hash below.
 HASH_SCHEME_V4 = "verdict-v4"
-HASH_SCHEMES = (HASH_SCHEME, HASH_SCHEME_V4)
+# verdict-v5: verdict-v4 plus two graded top-level keys, tool_version and discovery_status,
+# so two scans that differ only in the scanner release or the discovery outcome cannot share
+# a report_hash. v3 and v4 preimages are unchanged: an old report recomputes exactly as before.
+HASH_SCHEME_V5 = "verdict-v5"
+V5_HASHED_KEYS = ("tool_version", "discovery_status")
+HASH_SCHEMES = (HASH_SCHEME, HASH_SCHEME_V4, HASH_SCHEME_V5)
 PROBE_ROW_KEYS = (
     "probe_id", "name", "status", "http_status",
     "prerequisite_met", "limitation", "severity",
 )
 # Graded scheme order for the gate's min-graded-scheme. The 1.1.21-1.1.24 legacy
 # format also says verdict-v3 but ranks below it (see graded_scheme_rank).
-GRADED_SCHEME_RANK = {"verdict-v3": 3, "verdict-v4": 4}
+GRADED_SCHEME_RANK = {"verdict-v3": 3, "verdict-v4": 4, "verdict-v5": 5}
 
 # probe-evidence-v1: a second hash, separate from report_hash, over one body
 # digest per probe row. Response bodies can carry server-varying bytes, so this
@@ -136,13 +141,15 @@ def canonical_report(payload, findings):
     scheme = payload.get("hash_scheme", HASH_SCHEME)
     if scheme not in HASH_SCHEMES:
         raise ValueError("Unknown hash_scheme: %r" % (scheme,))
-    missing = [key for key in HASHED_KEYS if key not in payload]
-    if scheme == HASH_SCHEME_V4 and "probes" not in payload:
+    probe_rows_scheme = scheme in (HASH_SCHEME_V4, HASH_SCHEME_V5)
+    graded_keys = HASHED_KEYS + (V5_HASHED_KEYS if scheme == HASH_SCHEME_V5 else ())
+    missing = [key for key in graded_keys if key not in payload]
+    if probe_rows_scheme and "probes" not in payload:
         missing.append("probes")
     if missing:
         raise ValueError("Missing schema-3 fields: " + ",".join(missing))
-    result = {key: payload[key] for key in HASHED_KEYS}
-    if scheme == HASH_SCHEME_V4:
+    result = {key: payload[key] for key in graded_keys}
+    if probe_rows_scheme:
         result["hash_scheme"] = scheme
         result["probes"] = probe_rows(payload["probes"])
         _check_description_rows(payload["probes"])
