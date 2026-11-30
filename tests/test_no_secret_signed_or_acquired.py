@@ -41,7 +41,7 @@ def _run(tmp, base, extra, env_extra, runner_pre=""):
     env.update(env_extra, PYTHONPATH=str(ROOT))
     runner = runner_pre + "import sys; from mcp_authscan.cli_wrapper import main; sys.exit(main())"
     p = subprocess.run([sys.executable, "-c", runner, base + "/mcp", "--allow-private",
-                        "--authorized-by", "X", "--auth-basis", "local fixture", "--contact", CONTACT,
+                        "--authorized-by", "X", "--auth-basis", "local fixture", "--register-client", "--contact", CONTACT,
                         "--json", "--sign", "--output", str(run_dir / "signed.json"), *extra],
                        cwd=str(run_dir), env=env, capture_output=True, text=True, timeout=180,
                        stdin=subprocess.DEVNULL)

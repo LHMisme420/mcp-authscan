@@ -139,7 +139,7 @@ def _env_cli(base, *extra):
     return subprocess.run(
         [sys.executable, "-c", "import sys; from mcp_authscan.cli_wrapper import main; sys.exit(main())",
          base + "/mcp", "--allow-private", "--authorized-by", "X", "--auth-basis", "x",
-         "--contact", "x@x.com", *extra],
+         "--register-client", "--contact", "x@x.com", *extra],
         cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=60)
 
 

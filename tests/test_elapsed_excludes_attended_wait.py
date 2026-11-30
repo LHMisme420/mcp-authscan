@@ -22,7 +22,7 @@ class ElapsedExcludesAttendedWait(unittest.TestCase):
         p = start_fixture(PORT, FIXTURE)
         try:
             cmd = [sys.executable, str(ROOT / "mcp_authscan.py"), "http://127.0.0.1:%d/mcp" % PORT,
-                   "--acquire-token"] + AUTH
+                   "--acquire-token", "--register-client"] + AUTH
             started = time.monotonic()
             scan = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

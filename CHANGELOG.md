@@ -12,6 +12,13 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.55] - 2026-11-30
+
+- resource-binding [2] compares canonical forms: scheme and host lowercased, default port dropped, an empty path read as `/`. A protected-resource document naming the bare host now grades PASS against the same host with a trailing slash. A different path still fails.
+- Authorization servers on a host outside the authorised set (the target plus `--allow-host`) get no OAuth probes. The scan records one EXCLUDED row (`authorization-server-scope`) naming the host. Discovery no longer adds discovered hosts to the authorised set.
+- Dynamic client registration is off by default. `--register-client` enables it; removal of a registered client is attempted and recorded in the report's client registration block, as before.
+- Probe set: 2026.11.30.2.
+
 ## [1.1.54] - 2026-11-30
 
 ### COUNTERPROOF — Evidence Qualification Engine

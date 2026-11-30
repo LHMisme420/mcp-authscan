@@ -452,6 +452,11 @@ REDIRECT_CANDIDATES = (
 # POST with no authorization code. When True it obtains a real access token through one
 # authorization-code request with PKCE S256 and takes its verdict from the token response.
 ACQUIRE_TOKEN = False
+# --register-client; monolith.main() sets this from the CLI. Off by default: a default run sends
+# no RFC 7591 registration. When True, a client this run registers is removed after the last
+# probe and the outcome is recorded in CLIENT_REPORTS (client_removal, client_deleted).
+REGISTER_CLIENT = False
+REGISTRATION_OFF = "not attempted: client registration is off (enable with --register-client)"
 # --allow-private; monolith.main() sets this from the CLI. Default False, the same as
 # monolith.ALLOW_PRIVATE_TARGETS. Without a module-level value, a probe called before
 # main() raised NameError, which the probes' broad except recorded as NOT_OBSERVED.
@@ -791,6 +796,24 @@ def probe_issuer_identity(metadata_url, metadata):
     )
 
 
+def _canonical_resource(uri):
+    """RFC 3986 6.2.2/6.2.3 for resource identity: lowercase scheme and host, drop the default
+    port, an empty path is "/". Path, query and anything else are compared as sent."""
+    try:
+        u = urlparse(uri if isinstance(uri, str) else "")
+        port = u.port
+    except ValueError:
+        return uri
+    scheme, host = u.scheme.lower(), (u.hostname or "").lower()
+    if not scheme or not host:
+        return uri
+    if ":" in host:
+        host = "[%s]" % host
+    if port is not None and port != {"http": 80, "https": 443}.get(scheme):
+        host += ":%d" % port
+    return "%s://%s%s%s" % (scheme, host, u.path or "/", ("?" + u.query) if u.query else "")
+
+
 def probe_resource_binding(resource_metadata, mcp_url):
     """Protected resource metadata's resource value must equal MCP endpoint."""
     if not resource_metadata:
@@ -805,7 +828,7 @@ def probe_resource_binding(resource_metadata, mcp_url):
     resource = resource_metadata.get("resource", "")
     body = json.dumps({"resource": resource}).encode("utf-8")
     
-    if resource == mcp_url:
+    if _canonical_resource(resource) == _canonical_resource(mcp_url):
         status = "PASS"
         severity = None
     else:
@@ -1840,7 +1863,10 @@ def run_oauth_assessment(oauth_server_url, resource_metadata, mcp_url, allowed_h
 
     # Client source for probes 7 and 8: dynamic registration, else the environment, else EXCLUDED.
     tried = []
-    registered, registration = _register_client(metadata, tried)
+    if REGISTER_CLIENT:
+        registered, registration = _register_client(metadata, tried)
+    else:
+        registered, registration = None, REGISTRATION_OFF
     client = registered if registered is not None and registered.usable else None
     registration_note = None if client else "Dynamic client registration unavailable: " + registration
     # Client for the credential-grant probes, token-cors [4] and password-grant [6]: the operator's

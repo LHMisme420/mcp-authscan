@@ -134,7 +134,13 @@ if REVOCATION_ABSENT:
 if os.environ.get("JWKS") == "absent":
     del AS["jwks_uri"]
 
-RES = {"resource": BASE + "/mcp", "authorization_servers": [BASE]}
+# AS_HOST=<name>: the protected-resource document names the authorization server as
+# http://<name>:PORT (a second host, same listener), and its metadata uses that origin.
+AS_HOST = os.environ.get("AS_HOST")
+if AS_HOST:
+    _as_base = "http://%s:%d" % (AS_HOST, PORT)
+    AS = {k: (v.replace(BASE, _as_base, 1) if isinstance(v, str) else v) for k, v in AS.items()}
+RES = {"resource": BASE + "/mcp", "authorization_servers": [_as_base if AS_HOST else BASE]}
 
 class H(BaseHTTPRequestHandler):
     def _s(self, c, b, x=None):

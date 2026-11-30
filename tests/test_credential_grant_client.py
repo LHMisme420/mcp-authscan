@@ -26,7 +26,7 @@ def _scan_json(base, tmp_path, env_client=True):
     p = subprocess.run(
         [sys.executable, "-c", "import sys; from mcp_authscan.cli_wrapper import main; sys.exit(main())",
          base + "/mcp", "--allow-private", "--authorized-by", "X", "--auth-basis", "x",
-         "--contact", "scanner-test@example.invalid", "--json", "--output", str(out)],
+         "--register-client", "--contact", "scanner-test@example.invalid", "--json", "--output", str(out)],
         cwd=str(tmp_path), env=env, capture_output=True, text=True, timeout=120)
     return p, json.loads(out.read_text())
 

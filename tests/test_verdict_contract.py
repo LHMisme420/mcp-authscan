@@ -188,7 +188,7 @@ def scan_acquired(port):
     Returns (returncode, report dict or None, consent_answered flag)."""
     url = "http://127.0.0.1:%d/mcp" % port
     cmd = [sys.executable, str(ROOT / "mcp_authscan.py"), url, "--json",
-           "--acquire-token"] + AUTH
+           "--acquire-token", "--register-client"] + AUTH
     p = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.PIPE,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                          text=True)
@@ -292,7 +292,7 @@ PLAIN_FULL_EXPECTED = {
 def scan_plain(port):
     """Run the scanner without --acquire-token, stdin closed. Returns (returncode, report or None)."""
     url = "http://127.0.0.1:%d/mcp" % port
-    cmd = [sys.executable, str(ROOT / "mcp_authscan.py"), url, "--json"] + AUTH
+    cmd = [sys.executable, str(ROOT / "mcp_authscan.py"), url, "--json", "--register-client"] + AUTH
     r = subprocess.run(cmd, cwd=str(ROOT), stdin=subprocess.DEVNULL, capture_output=True,
                        text=True, timeout=180)
     i = r.stdout.find("{")

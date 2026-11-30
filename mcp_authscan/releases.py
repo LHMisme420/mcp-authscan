@@ -50,6 +50,8 @@ PROBE_SET_RELEASES = {
     "2026.11.28.3": ["1.1.51", "1.1.52", "1.1.53"],
     # Planned release; does not establish publication.
     "2026.11.30.1": ["1.1.54"],
+    # Planned release; does not establish publication.
+    "2026.11.30.2": ["1.1.55"],
 }
 
 

@@ -1017,18 +1017,26 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
     if oauth_endpoints:
         # Use discovered OAuth endpoints
         print(f"[+] Using {len(oauth_endpoints)} discovered OAuth endpoints", file=sys.stderr)
-        # Add discovered OAuth hosts to allowed scope
-        if discovery_info and 'discovered_hosts' in discovery_info:
-            for host in discovery_info['discovered_hosts']:
-                ALLOWED_HOSTS.add(host)
-                print(f"[*] Added discovered host to allowed scope: {host}", file=sys.stderr)
-
-
-        # Phase 1: Run OAuth server probes (RFC 8414 metadata assessment)
+        # Phase 1: Run OAuth server probes (RFC 8414 metadata assessment). Only hosts in the
+        # authorised set (the target plus --allow-host) are probed; discovery never widens it.
         oauth_server_urls = set()
+        out_of_scope = set()
         for endpoint_url in oauth_endpoints.values():
             parsed = urlparse(endpoint_url)
-            oauth_server_urls.add(f"{parsed.scheme}://{parsed.netloc}")
+            h = (parsed.hostname or "").lower()
+            if h in {x.lower() for x in _scope}:
+                ALLOWED_HOSTS.add(h)
+                oauth_server_urls.add(f"{parsed.scheme}://{parsed.netloc}")
+            else:
+                out_of_scope.add(h)
+        from mcp_authscan._common import record as _mk_rec
+        for h in sorted(out_of_scope):
+            print(f"[!] authorization server {h} not in scope, add --allow-host {h}", file=sys.stderr)
+            oauth_records.append(_mk_rec(
+                probe_id=0, name="authorization-server-scope", status="EXCLUDED", probe_class="authserver",
+                prerequisites=("authorization server host in the authorised host set",), prerequisite_met=False,
+                limitation=f"Authorization server host {h} is not in the authorised host set; "
+                           f"no OAuth probe was sent to it (add --allow-host {h})"))
 
         for oauth_server_url in oauth_server_urls:
             print(f"[*] Assessing OAuth server: {oauth_server_url}", file=sys.stderr)
@@ -1206,7 +1214,7 @@ def status_from_counts(status, counts):
 
 VERSION = __version__  # derived from the package; see mcp_authscan/__init__.py
 SEVERITY_CALIBRATION_VERSION = "2026.11.30.1"  # YYYY.MM.DD.N: zero-auth severity now reflects the demonstrated surface, not the mere absence of auth. CRITICAL only when a tool name shows a write/delete/execute action; see CHANGELOG "Severity calibration".
-PROBE_SET_VERSION = '2026.11.30.1'  # YYYY.MM.DD.N: America/New_York date the probe set changed, per-day counter from 1. History: CHANGELOG.md "Probe set stamps"; tests/test_probe_set_stamp.py fails if the probe set changes without a new stamp.
+PROBE_SET_VERSION = '2026.11.30.2'  # YYYY.MM.DD.N: America/New_York date the probe set changed, per-day counter from 1. History: CHANGELOG.md "Probe set stamps"; tests/test_probe_set_stamp.py fails if the probe set changes without a new stamp.
 
 def get_git_metadata(target_path):
     """Extract git information if target is in a git repo."""
@@ -2665,6 +2673,10 @@ def main():
                          "the redirect address back on stdin; it then tests the cross-origin read on the "
                          "token response. The token is revoked before the report and never printed. Off by "
                          "default; without it the scanner never reads stdin")
+    ap.add_argument("--register-client", action="store_true",
+                    help="allow RFC 7591 dynamic client registration for probes 7 and 8. Off by default: "
+                         "a default run registers no client. When on, removal of the registered client "
+                         "is attempted (RFC 7592) and the outcome recorded in the report")
     ap.add_argument("--surface-baseline", metavar="FILE",
                     help="pin or compare the MCP surface the server declares; a missing file is written, an existing file is diffed")
     ap.add_argument("--allow-private", action="store_true",
@@ -2786,6 +2798,7 @@ def main():
     global PRIVATE_HOST_PERMITTED
     PRIVATE_HOST_PERMITTED = getattr(args, "allow_private_host", None)
     oauth_probes_v2.ACQUIRE_TOKEN = bool(getattr(args, "acquire_token", False))
+    oauth_probes_v2.REGISTER_CLIENT = bool(getattr(args, "register_client", False))
     oauth_probes_v2.ATTENDED_WAIT_SECONDS = 0.0
     _common.VERBOSE = bool(getattr(args, "verbose", False))
     # Initialize allowed hosts with target host; --allow-host adds more

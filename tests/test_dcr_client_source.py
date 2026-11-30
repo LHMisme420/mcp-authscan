@@ -25,6 +25,8 @@ def scope(monkeypatch):
     monkeypatch.setattr(monolith, "ALLOW_PRIVATE_TARGETS", True, raising=False)
     monkeypatch.setattr(probes, "ALLOW_PRIVATE_TARGETS", True, raising=False)
     monkeypatch.setattr(monolith, "ALLOWED_HOSTS", {"127.0.0.1"})
+    # These suites exercise dynamic registration, which is opt-in since 1.1.55 (--register-client).
+    monkeypatch.setattr(probes, "REGISTER_CLIENT", True)
     for k in ("MCPAUTHSCAN_CLIENT_ID", "MCPAUTHSCAN_CLIENT_SECRET", "MCPAUTHSCAN_REDIRECT_URI"):
         monkeypatch.delenv(k, raising=False)
     del probes.CLIENT_REPORTS[:]
@@ -126,7 +128,7 @@ def _cli(base, *extra):
     proc = subprocess.run(
         [sys.executable, "-c", "import sys; from mcp_authscan.cli_wrapper import main; sys.exit(main())",
          base + "/mcp", "--allow-private", "--authorized-by", "X", "--auth-basis", "x",
-         "--contact", "x@x.com", *extra],
+         "--register-client", "--contact", "x@x.com", *extra],
         cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=60)
     return proc
 
