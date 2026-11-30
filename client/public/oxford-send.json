@@ -1,0 +1,502 @@
+{
+  "surface_drift": null,
+  "probes": [
+    {
+      "probe_id": 13,
+      "name": "cross-origin read on the MCP endpoint",
+      "status": "PASS",
+      "http_status": 200,
+      "headers_observed": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff",
+        "x-vercel-cache": "MISS",
+        "x-vercel-id": "iad1::iad1::xzds6-1796062077958-f481e617e28f",
+        "connection": "close",
+        "transfer-encoding": "chunked"
+      },
+      "body_excerpt": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"protocolVersion\": \"2024-11-05\", \"capabilities\": {\"tools\": {\"listChanged\": false}}, \"serverInfo\": {\"name\": \"oxford-digital-mcp-policy\", \"version\": \"1.0.0\"}, \"instructions\": \"Read-only policy enforcement endpoint. tools/call requires a valid Bearer token with an approved scope; no tool is ever executed.\"}}",
+      "body_sha256": "ab0b731df4fe4d2a09a860fb67a01a26c414c95dccdca9099bace0124fd662a2",
+      "prerequisites": [],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": null,
+      "detail": "no Access-Control-Allow-Origin on HTTP 200",
+      "severity": null,
+      "endpoint": "https://oxford-mcp-policy-probe.vercel.app/mcp"
+    },
+    {
+      "probe_id": 14,
+      "name": "rate limiting on the endpoint",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [],
+      "prerequisite_met": true,
+      "limitation": "no authorised request budget supplied, so no request was sent",
+      "probe_class": null,
+      "detail": null,
+      "severity": null,
+      "endpoint": "https://oxford-mcp-policy-probe.vercel.app/mcp"
+    },
+    {
+      "probe_id": 15,
+      "name": "alternate transport on the same host",
+      "status": "EXCLUDED",
+      "http_status": 404,
+      "headers_observed": {},
+      "body_excerpt": "{\"error\": {\"code\": \"404\", \"message\": \"The page could not be found\"}}",
+      "body_sha256": "8bb8fb879d5478fc85c254e03c7f714099ae37aa1d696396d74601c045d0224b",
+      "prerequisites": [],
+      "prerequisite_met": false,
+      "limitation": "sibling transport answered 404",
+      "probe_class": null,
+      "detail": null,
+      "severity": null,
+      "endpoint": "https://oxford-mcp-policy-probe.vercel.app/mcp"
+    },
+    {
+      "probe_id": 1,
+      "name": "issuer-identity",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 2,
+      "name": "resource-binding",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 3,
+      "name": "token-cache-control",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 4,
+      "name": "token-cors",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 5,
+      "name": "jwks-keys",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 6,
+      "name": "password-grant",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 7,
+      "name": "pkce-s256",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 8,
+      "name": "redirect-uri-exact",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 9,
+      "name": "client-auth",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 10,
+      "name": "cross-tenant",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 11,
+      "name": "token-audience",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": 12,
+      "name": "resource-authservers",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "",
+      "body_sha256": null,
+      "prerequisites": [
+        "OAuth discovery RFC 9728 to RFC 8414"
+      ],
+      "prerequisite_met": false,
+      "limitation": "No authorization server was discovered, so this probe was never sent",
+      "probe_class": "authserver",
+      "detail": null,
+      "severity": null,
+      "endpoint": null
+    },
+    {
+      "probe_id": "DESC-X",
+      "name": "tool-description:tools-list",
+      "status": "EXCLUDED",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"reason\":\"tools/list: HTTP 401\"}",
+      "body_sha256": "f4ef12cc695a4d8e16a710bbd44691353b03a507ecd4bae0806c1051fc738661",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": false,
+      "limitation": "tools/list: HTTP 401",
+      "probe_class": "description",
+      "detail": null,
+      "severity": null,
+      "severity_basis": "no tools list, nothing graded",
+      "endpoint": null,
+      "reason": "tools/list: HTTP 401"
+    }
+  ],
+  "target": "https://oxford-mcp-policy-probe.vercel.app/mcp",
+  "scan_mode": "LIVE_ENDPOINT_ASSESSMENT",
+  "discovery_status": "NO_SURFACE_DEMONSTRATED",
+  "probe_set_version": "2026.11.30.1",
+  "description_probe": {
+    "rules_version": "2026.11.28.2",
+    "phrases_version": "2026.11.28.1",
+    "calibration_version": "2026.11.28.1"
+  },
+  "severity_calibration_version": "2026.11.30.1",
+  "owasp_mapping_version": "2026.11.28.1",
+  "findings_count": 0,
+  "findings": [],
+  "authorization": {
+    "authorized_by": "Tunezz at Oxford Digital",
+    "date": "2026-11-30",
+    "basis": "written email authorization from Tunezz at Oxford Digital, 2026-11-29",
+    "contact": "lhmisme2011@gmail.com",
+    "assessed_by": "Leroy H. Mason"
+  },
+  "counts": {
+    "in_scope": 15,
+    "attempted": 1,
+    "PASS": 1,
+    "FAIL": 0,
+    "NOT_OBSERVED": 0,
+    "EXCLUDED": 14,
+    "NOT_IMPLEMENTED": 0
+  },
+  "coverage": 1.0,
+  "completed": true,
+  "not_implemented": [],
+  "excluded": [
+    {
+      "name": "rate limiting on the endpoint",
+      "reason": "no authorised request budget supplied, so no request was sent"
+    },
+    {
+      "name": "alternate transport on the same host",
+      "reason": "sibling transport answered 404"
+    },
+    {
+      "name": "issuer-identity",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "resource-binding",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "token-cache-control",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "token-cors",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "jwks-keys",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "password-grant",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "pkce-s256",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "redirect-uri-exact",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "client-auth",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "cross-tenant",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "token-audience",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    },
+    {
+      "name": "resource-authservers",
+      "reason": "No authorization server was discovered, so this probe was never sent"
+    }
+  ],
+  "scope": "unauthenticated only, no client registration, no token issuance, no tool calls",
+  "scope_private_host": null,
+  "not_tested": [
+    "MCP resource endpoint behavior (only OAuth server configuration assessed via RFC 9728 \u2192 RFC 8414 discovery)",
+    "Source code review and design patterns",
+    "Dependency vulnerabilities (CVE check)",
+    "Secrets in repository history",
+    "Comments and documentation",
+    "Rate limiting (excluded): no authorised request budget supplied, so no request was sent"
+  ],
+  "content_observed": {
+    "version": "2026.11.25.1",
+    "credential_context": "unknown",
+    "session_established": true,
+    "operations": [
+      "initialize"
+    ],
+    "inspected": {},
+    "reasons": [
+      "tools/list: HTTP 401",
+      "prompts/list: HTTP 404",
+      "resources/list: HTTP 404"
+    ],
+    "evidence_qualification": {
+      "version": "eqe-1",
+      "observations": [
+        {
+          "phase": "preflight",
+          "operation": "initialize",
+          "credential_context": "anonymous",
+          "classification": "INITIALIZE_RESULT_OBSERVED",
+          "body_sha256": "dc0b2e866aae6e7028b66d8556e59cf6eab6b71649987dc4a9d26c0043116fb1",
+          "initialization_observed": true,
+          "assessment_eligible": true,
+          "authentication_verified": false,
+          "reason": "Correlated compatible initialization result",
+          "digest_scope": "bytes_supplied_to_qualifier"
+        },
+        {
+          "phase": "discovery",
+          "operation": "initialize",
+          "credential_context": "anonymous",
+          "classification": "VALID_OPERATION_RESULT",
+          "http_status": 200,
+          "body_sha256": "dc0b2e866aae6e7028b66d8556e59cf6eab6b71649987dc4a9d26c0043116fb1",
+          "initialization_observed": true,
+          "protocol_version": "2024-11-05",
+          "compatible": true
+        }
+      ],
+      "response_consistency": "INITIALIZATION_OBSERVED_TWICE"
+    }
+  },
+  "exit_contract": "2026.11.02.4",
+  "hash_scheme": "verdict-v4",
+  "run_started_at": "2026-11-30T18:07:56+00:00",
+  "fail_on": "high",
+  "schema_version": 3,
+  "status": "completed",
+  "total_checks": 15,
+  "exit_condition": "below_threshold",
+  "exit_code": 0,
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 0,
+    "INFO": 0
+  },
+  "report_hash": "f0fbd024b19d5d499a4e45ac06a355e3ba6f062b62cc21beb88311c370331cd9",
+  "hash_covers": [
+    "coverage",
+    "findings",
+    "findings_count",
+    "hash_scheme",
+    "probe_set_version",
+    "probes",
+    "severity_counts",
+    "status",
+    "target",
+    "total_checks"
+  ],
+  "evidence_hash_scheme": "probe-evidence-v1",
+  "evidence_hash": "681c84a1307afc04c2a9767b04345876891ef6cd8c94f73031a543e3abccf769",
+  "evidence": {
+    "scheme": "evidence-binding-v3",
+    "states": []
+  },
+  "provenance": {
+    "tool_version": "1.1.54",
+    "tool_manifest": "42bbca2d6bbd336ecbcf0fb8da10c77809ba05855363977d5ce272691ad759d5"
+  },
+  "sig_version": 4,
+  "key_id": "9b79936f975f9770b3840dbd45f93d2bb23d1bd2cc3d7d81d092e5cd41926e9d",
+  "signature": {
+    "alg": "ed25519",
+    "key_id": "9b79936f975f9770b3840dbd45f93d2bb23d1bd2cc3d7d81d092e5cd41926e9d",
+    "value": "sJhBj55ZOi5Ea1RHoyBq3wGXbdUHuoxallq_V2NMTes3XkqLz_-_86zKzW1faKAW6AfXwDoh2TZ7TDEGIk_8AA"
+  },
+  "client_registration": [],
+  "tools_digest": {
+    "captured": false,
+    "endpoint": "https://oxford-mcp-policy-probe.vercel.app/mcp",
+    "digest": null,
+    "tool_count": null,
+    "http_status": 401,
+    "unauthenticated_session": true,
+    "session_established": true,
+    "protocol_version": "2024-11-05",
+    "server_name": "oxford-digital-mcp-policy",
+    "server_version": "1.0.0",
+    "reason": "tools/list returned status 401"
+  }
+}
