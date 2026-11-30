@@ -361,6 +361,18 @@
         "code": "cd3b6622ff8dfd7eb769f419df8bbc3bd9e05ab148edea9b3903afecfb58679b",
         "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4"
       }
+    },
+    "2026.11.30.1": {
+      "fingerprint": "f6d103bb75f360a61585d91d32f9aab86b1a4f97c3ce498e968770daa1e4b6fe",
+      "components": {
+        "probe_order": "e5f2f9954681d0c9201e78b5225e30262b85f635f327c78eefa0b1dd07c0f736",
+        "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
+        "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40",
+        "code": "cd3b6622ff8dfd7eb769f419df8bbc3bd9e05ab148edea9b3903afecfb58679b",
+        "evidence_qualification": "dfe98164e11ffa6a3a86a5af741618a35b8ec1934cfea14fc2526bdedb4b13dc",
+        "live_assessment": "ebe173c1da21dbed73af8f5483a8584aa2acdb6edfe2a4610385c8700b8838ed",
+        "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4"
+      }
     }
   },
   "withdrawn": {

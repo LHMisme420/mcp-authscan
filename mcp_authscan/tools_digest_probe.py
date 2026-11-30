@@ -32,24 +32,115 @@ def _capture_tools_digest(endpoint, token, extra_headers=None, allow_private=Non
     try:
         status, resp_headers, raw = _egress_guard(req, allow_private=allow_private, allowed_hosts=allowed_hosts)
         if not (200 <= int(status) < 300):
-            return {"digest": None, "reason": "tools/list returned status %s" % status}
-        text = raw.decode("utf-8", "replace")
-        ctype = ""
-        for key, value in resp_headers.items():
-            if key.lower() == "content-type":
-                ctype = value
-                break
-        if "text/event-stream" in (ctype or ""):
-            text = "\n".join(
-                line[5:].strip() for line in text.splitlines() if line.startswith("data:")
+            return {"digest": None, "http_status": status, "reason": "tools/list returned status %s" % status}
+        from mcp_authscan.evidence_qualification import (
+            _strict_object,
+            _reject_constant,
+        )
+
+        def rejected(reason):
+            return {
+                "digest": None,
+                "http_status": status,
+                "reason": reason,
+            }
+
+        if type(status) is not int or status != 200:
+            return rejected("tools/list requires HTTP 200")
+
+        if len(raw) > 1048576:
+            return rejected("tools/list exceeds evidence budget")
+
+        def parse(value):
+            return json.loads(
+                value,
+                object_pairs_hook=_strict_object,
+                parse_constant=_reject_constant,
             )
-        msg = json.loads(text)
-        tools = msg.get("result", {}).get("tools") if isinstance(msg, dict) else None
+
+        try:
+            text = raw.decode("utf-8", "strict")
+
+            ctype = next(
+                (str(v) for k, v in resp_headers.items()
+                 if str(k).lower() == "content-type"),
+                "",
+            ).split(";", 1)[0].strip().lower()
+
+            if ctype == "text/event-stream":
+                text = text.replace("\r\n", "\n").replace("\r", "\n")
+                matching = []
+
+                for event in text.split("\n\n")[:-1]:
+                    lines = []
+
+                    for line in event.split("\n"):
+                        if line == "data":
+                            lines.append("")
+                        elif line.startswith("data:"):
+                            value = line[5:]
+                            if value.startswith(" "):
+                                value = value[1:]
+                            lines.append(value)
+
+                    if not lines:
+                        continue
+
+                    candidate = parse("\n".join(lines))
+
+                    if (
+                        isinstance(candidate, dict)
+                        and candidate.get("id") == "digest"
+                    ):
+                        matching.append(candidate)
+
+                if len(matching) != 1:
+                    return rejected(
+                        "Expected exactly one correlated SSE response"
+                    )
+
+                msg = matching[0]
+            else:
+                msg = parse(text)
+
+        except (ValueError, UnicodeError, RecursionError):
+            return rejected("Unreadable tools/list response")
+
+        if (
+            not isinstance(msg, dict)
+            or msg.get("jsonrpc") != "2.0"
+            or msg.get("id") != "digest"
+            or "error" in msg
+            or not isinstance(msg.get("result"), dict)
+        ):
+            return rejected("Invalid or uncorrelated tools/list response")
+
+        result = msg["result"]
+        tools = result.get("tools")
+
         if not isinstance(tools, list):
-            return {"digest": None, "reason": "tools/list response had no result.tools"}
+            return rejected("tools/list response had no result.tools")
+
+        if any(
+            not isinstance(tool, dict)
+            or not isinstance(tool.get("name"), str)
+            or not tool["name"].strip()
+            for tool in tools
+        ):
+            return rejected("Malformed tool metadata")
+
+        names = [tool["name"] for tool in tools]
+
+        if len(names) != len(set(names)):
+            return rejected("Duplicate tool names")
+
+        if result.get("nextCursor"):
+            return rejected("Paginated tool inventory incomplete")
+
         return {
             "digest": tools_digest(tools),
             "tool_count": len(tools),
+            "http_status": status,
             "session_header": has_session,
             "method": "tools/list",
         }
@@ -86,6 +177,7 @@ def report_payload(target, token=None, allow_private=None, allowed_hosts=None):
         "endpoint": target,
         "digest": captured.get("digest"),
         "tool_count": captured.get("tool_count"),
+        "http_status": captured.get("http_status"),
         "unauthenticated_session": not token,
         "session_established": True,
         "protocol_version": session.get("protocol_version"),

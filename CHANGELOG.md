@@ -12,6 +12,24 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.54] - 2026-11-30
+
+### COUNTERPROOF — Evidence Qualification Engine
+
+- Introduces EQE-1 for deterministic initialization evidence qualification.
+- Separates correlated initialization results, protocol errors, HTTP refusals and inconclusive responses.
+- Rejects malformed, mismatched and ambiguous initialization responses as evidence of successful initialization.
+- Requires target-bound anonymous tool enumeration before enumeration-based severity escalation.
+- Prevents credentialed enumeration and credentialed refusal from being attributed to anonymous access.
+- Hardens tool digest response correlation and completeness checks.
+- Binds paired preflight and zero-auth discovery qualification observations to signature forms 4 and 5 when signed.
+- Expands probe-set fingerprint coverage to qualification, session validation, resource probes, tool digest production and live assessment functions.
+- Probe set: 2026.11.30.1.
+- Severity calibration: 2026.11.30.1.
+- Report schema 3 and verdict-v4 remain unchanged.
+- Historical registry entries and signature serialization remain unchanged.
+- Qualification records describe selected observations, not complete authorization assurance.
+
 ## [1.1.53] - 2026-11-29
 
 **Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**

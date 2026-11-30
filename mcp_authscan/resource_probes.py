@@ -47,222 +47,134 @@ def run_resource_probes(target_url: str) -> List[ProbeRecord]:
     return records
 
 
-def probe_mcp_preflight(target_url: str) -> ProbeRecord:
-    """POST /initialize with empty JSON-RPC, no auth. PASS if we get 401/403 with WWW-Authenticate."""
+from mcp_authscan.evidence_qualification import (
+    qualify_initialize_response,
+)
+from mcp_authscan.mcp_session import PROTOCOL_VERSION
+
+
+def _qualified_initialize_probe(target_url, probe_id, require_bearer):
+    """Evaluate initialization using shared evidence qualification."""
+
+    def record(status, detail, **kwargs):
+        return ProbeRecord(
+            probe_id=probe_id,
+            name=probe_id,
+            status=status,
+            detail=detail,
+            endpoint=target_url,
+            **kwargs,
+        )
+
+    payload = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": PROTOCOL_VERSION,
+            "capabilities": {},
+            "clientInfo": {
+                "name": "mcp-authscan",
+                "version": "eqe-1",
+            },
+        },
+    }
+
     try:
-        payload: dict[str, Any] = {"jsonrpc": "2.0", "method": "initialize", "params": {}, "id": 1}
-        status_code, headers, body_bytes = _egress_guard_fetch(target_url, payload)
-        body_hash = hashlib.sha256(body_bytes).hexdigest()
+        status, headers, raw = _egress_guard_fetch(
+            target_url,
+            payload,
+            headers={
+                "Accept": "application/json, text/event-stream",
+            },
+        )
 
-        # 5xx: cannot assess
-        if status_code >= 500:
-            return ProbeRecord(
-                probe_id="mcp-preflight",
-                name="mcp-preflight",
-                status="NOT_OBSERVED",
-                http_status=status_code,
-                detail=f"Server error {status_code}; cannot assess",
-                endpoint=target_url
+        qualified = qualify_initialize_response(
+            status, headers, raw, request_id=payload["id"]
+        )
+
+        evidence = {
+            "http_status": status,
+            "body_sha256": qualified.body_sha256,
+        }
+
+        if qualified.qualification == "HTTP_REFUSAL_OBSERVED":
+            challenge = next(
+                (str(v) for k, v in headers.items()
+                 if str(k).lower() == "www-authenticate"),
+                "",
             )
 
-        # 401/403: a live, protected MCP endpoint only when the challenge is Bearer.
-        # Any other scheme, or no WWW-Authenticate header, is not demonstrated.
-        if status_code in [401, 403]:
-            www_auth = headers.get("WWW-Authenticate", "")
-            scheme = www_auth.split()[0].rstrip(",") if www_auth.split() else ""
-            if scheme.lower() == "bearer":
-                return ProbeRecord(
-                    probe_id="mcp-preflight",
-                    name="mcp-preflight",
-                    status="PASS",
-                    http_status=status_code,
-                    headers_observed={"WWW-Authenticate": www_auth[:100]},
-                    body_sha256=body_hash,
-                    detail="MCP endpoint protected (Bearer challenge present)",
-                    endpoint=target_url
-                )
-            return ProbeRecord(
-                probe_id="mcp-preflight",
-                name="mcp-preflight",
-                status="NOT_OBSERVED",
-                http_status=status_code,
-                headers_observed={"WWW-Authenticate": www_auth[:100] if www_auth else "absent"},
-                body_sha256=body_hash,
-                detail=f"{status_code} without a Bearer challenge (WWW-Authenticate scheme: {scheme or 'absent'}); cannot confirm MCP OAuth endpoint",
-                endpoint=target_url
-            )
+            parts = challenge.split()
+            scheme = parts[0].rstrip(",") if parts else ""
 
-        # 2xx: check for JSON-RPC
-        if 200 <= status_code < 300:
-            try:
-                data = json.loads(body_bytes.decode('utf-8', errors='ignore'))
-                if isinstance(data, dict) and ("jsonrpc" in data or ("id" in data and ("result" in data or "error" in data))):
-                    return ProbeRecord(
-                        probe_id="mcp-preflight",
-                        name="mcp-preflight",
-                        status="FAIL",
-                        http_status=status_code,
-                        body_sha256=body_hash,
-                        detail="Unauthenticated initialize succeeded (no WWW-Authenticate): endpoint accepts requests without credentials",
-                        severity="HIGH",
-                        endpoint=target_url
+            if require_bearer:
+                evidence["headers_observed"] = {
+                    "WWW-Authenticate": challenge[:100] or "absent"
+                }
+
+                if scheme.lower() != "bearer":
+                    return record(
+                        "NOT_OBSERVED",
+                        f"HTTP refusal observed; Bearer challenge not demonstrated (scheme: {scheme or 'absent'})",
+                        **evidence,
                     )
-            except (ValueError, AttributeError, TypeError, UnicodeDecodeError):
-                pass
 
-            # 2xx but not MCP JSON-RPC
-            return ProbeRecord(
-                probe_id="mcp-preflight",
-                name="mcp-preflight",
-                status="NOT_OBSERVED",
-                http_status=status_code,
-                body_sha256=body_hash,
-                detail="Response is not MCP JSON-RPC",
-                endpoint=target_url
+                return record(
+                    "PASS",
+                    "Anonymous request refused with Bearer challenge; authentication enforcement not independently verified",
+                    **evidence,
+                )
+
+            return record(
+                "PASS",
+                "HTTP refusal observed for this anonymous initialization request",
+                **evidence,
             )
 
-        # Other status codes: cannot assess
-        return ProbeRecord(
-            probe_id="mcp-preflight",
-            name="mcp-preflight",
-            status="NOT_OBSERVED",
-            http_status=status_code,
-            body_sha256=body_hash,
-            detail=f"Unexpected HTTP {status_code}; cannot assess MCP compliance",
-            endpoint=target_url
+        if qualified.qualification == "VALID_OPERATION_RESULT":
+            if qualified.compatible is not True:
+                return record(
+                    "NOT_OBSERVED",
+                    "Structurally valid anonymous initialization result; negotiated version unsupported",
+                    **evidence,
+                )
+
+            return record(
+                "FAIL",
+                "Correlated, structurally valid initialization result received without credentials; session establishment and authorization impact not verified",
+                severity="HIGH",
+                **evidence,
+            )
+
+        return record(
+            "NOT_OBSERVED",
+            f"EQE-1 {qualified.qualification}: {qualified.reason}",
+            **evidence,
         )
+
     except requests.exceptions.Timeout:
-        return ProbeRecord(
-            probe_id="mcp-preflight",
-            name="mcp-preflight",
-            status="NOT_OBSERVED",
-            detail="Request timeout",
-            endpoint=target_url
-        )
-    except requests.exceptions.ConnectionError as e:
-        return ProbeRecord(
-            probe_id="mcp-preflight",
-            name="mcp-preflight",
-            status="NOT_OBSERVED",
-            detail=f"Connection refused",
-            endpoint=target_url
-        )
-    except Exception as e:
-        return ProbeRecord(
-            probe_id="mcp-preflight",
-            name="mcp-preflight",
-            status="NOT_OBSERVED",
-            detail=f"Preflight error",
-            endpoint=target_url
-        )
+        return record("NOT_OBSERVED", "Request timeout")
+
+    except requests.exceptions.ConnectionError:
+        return record("NOT_OBSERVED", "Connection error")
+
+    except Exception:
+        return record("NOT_OBSERVED", "Initialization probe error")
+
+
+def probe_mcp_preflight(target_url: str) -> ProbeRecord:
+    """Evaluate anonymous initialization and Bearer challenge evidence."""
+    return _qualified_initialize_probe(
+        target_url, "mcp-preflight", require_bearer=True
+    )
 
 
 def probe_anon_initialize(target_url: str) -> ProbeRecord:
-    """POST /initialize unauthenticated, FAIL if serverInfo/capabilities returned."""
-    try:
-        payload: dict[str, Any] = {"jsonrpc": "2.0", "method": "initialize", "params": {}, "id": 1}
-        status_code, headers, body_bytes = _egress_guard_fetch(target_url, payload)
-        body_hash = hashlib.sha256(body_bytes).hexdigest()
-
-        # 5xx: cannot assess
-        if status_code >= 500:
-            return ProbeRecord(
-                probe_id="anon-initialize",
-                name="anon-initialize",
-                status="NOT_OBSERVED",
-                http_status=status_code,
-                detail=f"Server error {status_code}; cannot assess",
-                endpoint=target_url
-            )
-
-        # 401/403: correct behavior
-        if status_code in [401, 403]:
-            return ProbeRecord(
-                probe_id="anon-initialize",
-                name="anon-initialize",
-                status="PASS",
-                http_status=status_code,
-                body_sha256=body_hash,
-                detail=f"Correctly rejected unauthenticated request",
-                endpoint=target_url
-            )
-
-        # Parse JSON-RPC response
-        try:
-            data = json.loads(body_bytes.decode('utf-8', errors='ignore'))
-        except (ValueError, UnicodeDecodeError):
-            # Non-JSON response at 2xx: cannot assess
-            return ProbeRecord(
-                probe_id="anon-initialize",
-                name="anon-initialize",
-                status="NOT_OBSERVED",
-                http_status=status_code,
-                body_sha256=body_hash,
-                detail="Response is not JSON-RPC",
-                endpoint=target_url
-            )
-
-        # Check for vulnerability: serverInfo or capabilities exposed
-        if isinstance(data, dict) and "result" in data and data["result"]:
-            result = data["result"]
-            if isinstance(result, dict) and ("serverInfo" in result or "capabilities" in result):
-                return ProbeRecord(
-                    probe_id="anon-initialize",
-                    name="anon-initialize",
-                    status="FAIL",
-                    http_status=status_code,
-                    body_sha256=body_hash,
-                    detail="Unauthenticated initialize returned serverInfo/capabilities: info leak confirmed",
-                    severity="HIGH",
-                    endpoint=target_url
-                )
-
-        # Check for error response: correct behavior
-        if isinstance(data, dict) and "error" in data:
-            return ProbeRecord(
-                probe_id="anon-initialize",
-                name="anon-initialize",
-                status="NOT_OBSERVED",
-                http_status=status_code,
-                body_sha256=body_hash,
-                detail="JSON-RPC error does not establish authentication enforcement",
-                endpoint=target_url
-            )
-
-        # No serverInfo/capabilities and no error: cannot assess
-        return ProbeRecord(
-            probe_id="anon-initialize",
-            name="anon-initialize",
-            status="NOT_OBSERVED",
-            http_status=status_code,
-            body_sha256=body_hash,
-            detail="No serverInfo/capabilities or error in response",
-            endpoint=target_url
-        )
-    except requests.exceptions.Timeout:
-        return ProbeRecord(
-            probe_id="anon-initialize",
-            name="anon-initialize",
-            status="NOT_OBSERVED",
-            detail="Request timeout",
-            endpoint=target_url
-        )
-    except requests.exceptions.ConnectionError:
-        return ProbeRecord(
-            probe_id="anon-initialize",
-            name="anon-initialize",
-            status="NOT_OBSERVED",
-            detail="Connection refused",
-            endpoint=target_url
-        )
-    except Exception:
-        return ProbeRecord(
-            probe_id="anon-initialize",
-            name="anon-initialize",
-            status="NOT_OBSERVED",
-            detail="Request error",
-            endpoint=target_url
-        )
+    """Evaluate anonymous initialization using qualified evidence."""
+    return _qualified_initialize_probe(
+        target_url, "anon-initialize", require_bearer=False
+    )
 
 
 def probe_anon_tools_list(target_url: str) -> ProbeRecord:

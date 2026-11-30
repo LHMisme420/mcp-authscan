@@ -86,8 +86,8 @@ class TestAnonInitialize:
             result = probe_anon_initialize("http://example.com")
             assert result.status == "PASS"
 
-    def test_vulnerability_exposes_serverinfo_returns_fail(self):
-        """Response with serverInfo/capabilities exposed is vulnerability, return FAIL."""
+    def test_incomplete_metadata_does_not_establish_initialization(self):
+        """Incomplete metadata does not establish initialization success."""
         with patch("mcp_authscan.resource_probes._egress_guard_fetch") as mock_fetch:
             mock_fetch.return_value = (
                 200,
@@ -95,7 +95,7 @@ class TestAnonInitialize:
                 b'{"jsonrpc":"2.0","result":{"capabilities":{"roots":{"listChanged":true}},"serverInfo":{"name":"example"}}}'
             )
             result = probe_anon_initialize("http://example.com")
-            assert result.status == "FAIL"
+            assert result.status == "NOT_OBSERVED"
 
     def test_non_json_response_returns_not_observed(self):
         """Non-JSON response, cannot assess, return NOT_OBSERVED."""
@@ -299,3 +299,144 @@ class TestNoSeverityStrings:
             for probe in probes:
                 result = probe("http://example.com")
                 assert result.severity != "MEDIUM", f"{probe.__name__} returned MEDIUM"
+
+
+# COUNTERPROOF: production initialization qualification contract.
+
+import json
+import hashlib
+
+
+def _cp_valid():
+    return {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "serverInfo": {
+                "name": "counterproof",
+                "version": "1.0",
+            },
+        },
+    }
+
+
+@pytest.mark.parametrize("probe", [
+    probe_mcp_preflight,
+    probe_anon_initialize,
+])
+@pytest.mark.parametrize("case,status,headers,body,expected", [
+    ("valid", 200, {}, _cp_valid(), "FAIL"),
+
+    ("operation-error", 200, {}, {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+            "code": -32602,
+            "message": "Invalid params",
+        },
+    }, "NOT_OBSERVED"),
+
+    ("wrong-id", 200, {}, {
+        **_cp_valid(), "id": 999,
+    }, "NOT_OBSERVED"),
+
+    ("invalid-envelope", 200, {}, {
+        "jsonrpc": "invalid",
+    }, "NOT_OBSERVED"),
+
+    ("empty-result", 200, {}, {
+        "jsonrpc": "2.0", "id": 1, "result": {},
+    }, "NOT_OBSERVED"),
+
+    ("boolean-id", 200, {}, {
+        **_cp_valid(), "id": True,
+    }, "NOT_OBSERVED"),
+
+    ("duplicate-id", 200, {},
+     b'{"jsonrpc":"2.0","id":1,"id":999,"result":{}}',
+     "NOT_OBSERVED"),
+
+    ("unsupported-version", 200, {}, {
+        **_cp_valid(),
+        "result": {
+            **_cp_valid()["result"],
+            "protocolVersion": "2099-01-01",
+        },
+    }, "NOT_OBSERVED"),
+
+    ("valid-sse", 200,
+     {"content-type": "text/event-stream"},
+     b"data: " + json.dumps(_cp_valid()).encode() + bytes([10,10]),
+     "FAIL"),
+
+    ("duplicate-sse", 200,
+     {"Content-Type": "text/event-stream"},
+     (b"data: " + json.dumps(_cp_valid()).encode() + bytes([10,10])) * 2,
+     "NOT_OBSERVED"),
+
+    ("bearer-refusal", 401,
+     {"www-authenticate": 'Bearer realm="counterproof"'},
+     b"Unauthorized", "PASS"),
+
+    ("server-error", 503, {}, _cp_valid(), "NOT_OBSERVED"),
+
+    ("redirect", 302, {}, _cp_valid(), "NOT_OBSERVED"),
+
+    ("not-found", 404, {}, _cp_valid(), "NOT_OBSERVED"),
+
+    ("html", 200, {}, b"<html>OK</html>", "NOT_OBSERVED"),
+])
+def test_counterproof_production(
+    probe, case, status, headers, body, expected
+):
+    raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+
+    with patch(
+        "mcp_authscan.resource_probes._egress_guard_fetch"
+    ) as mock_fetch:
+        mock_fetch.return_value = (status, headers, raw)
+
+        result = probe("https://counterproof.invalid/mcp")
+
+        assert result.status == expected, (
+            case, result.status, result.detail
+        )
+
+        assert result.http_status == status
+        assert result.body_sha256 == hashlib.sha256(raw).hexdigest()
+
+        mock_fetch.assert_called_once()
+
+        args = mock_fetch.call_args.args
+        kwargs = mock_fetch.call_args.kwargs
+
+        request = args[1]
+
+        assert request["jsonrpc"] == "2.0"
+        assert request["method"] == "initialize"
+        assert request["id"] == 1
+
+        params = request["params"]
+
+        assert params["protocolVersion"]
+        assert isinstance(params["capabilities"], dict)
+        assert params["clientInfo"]["name"]
+        assert params["clientInfo"]["version"]
+
+        assert kwargs["headers"]["Accept"] == (
+            "application/json, text/event-stream"
+        )
+
+        assert not any(
+            key.lower() == "authorization"
+            for key in kwargs["headers"]
+        )
+
+        if expected == "FAIL":
+            assert result.severity == "HIGH"
+            assert "session establishment" in result.detail
+
+        if expected == "PASS":
+            assert "refused" in result.detail or "refusal" in result.detail

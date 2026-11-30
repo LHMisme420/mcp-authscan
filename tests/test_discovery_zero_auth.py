@@ -6,11 +6,26 @@ from types import SimpleNamespace
 from mcp_authscan import monolith as m
 
 
-BODY = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"serverInfo": {"name": "x"}}}).encode()
+BODY = json.dumps({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+        "protocolVersion": "2024-11-05",
+        "capabilities": {},
+        "serverInfo": {
+            "name": "x",
+            "version": "1.0",
+        },
+    },
+}).encode()
 
 
 def _fake_200(monkeypatch, payload=BODY):
-    resp = SimpleNamespace(status=200, read=lambda n=-1: payload)
+    resp = SimpleNamespace(
+        status=200,
+        headers={"Content-Type": "application/json"},
+        read=lambda n=-1: payload,
+    )
     # discover routes live requests through pinned_open (the wrapper that returns the
     # pinned transport's context manager); patch every outbound symbol so the fake 200
     # is used whichever transport the code calls.

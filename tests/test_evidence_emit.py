@@ -200,31 +200,47 @@ def test_cli_evidence_write_failure_exits_4_and_writes_no_report(tmp_path):
 
 
 def test_cli_halted_scan_emits_nothing(tmp_path):
-    # Answers every POST with an initialize result and no OAuth metadata: discovery halts (exit 5).
+    """Bearer challenge without OAuth metadata must halt without evidence."""
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-    body = json.dumps({"result": {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
-                                  "serverInfo": {"name": "h", "version": "0"}}}).encode()
 
     class Halt(BaseHTTPRequestHandler):
         def do_POST(self):
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
+            self.rfile.read(
+                int(self.headers.get("Content-Length") or 0)
+            )
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Bearer realm="fixture"')
+            self.send_header("Content-Length", "0")
             self.end_headers()
-            self.wfile.write(body)
+
+        def do_GET(self):
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
         def log_message(self, *a):
             pass
+
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Halt)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(
+        target=srv.serve_forever, daemon=True
+    ).start()
+
     try:
-        proc = _run([f"http://127.0.0.1:{srv.server_address[1]}/mcp", "--evidence-dir", str(tmp_path / "ev"), *AUTH],
-                    cwd=tmp_path)
+        proc = _run(
+            [
+                f"http://127.0.0.1:{srv.server_address[1]}/mcp",
+                "--evidence-dir", str(tmp_path / "ev"),
+                *AUTH,
+            ],
+            cwd=tmp_path,
+        )
     finally:
         srv.shutdown()
         srv.server_close()
+
+    assert "DISCOVERY_INCOMPLETE" in proc.stderr, proc.stderr
     assert proc.returncode == 5, proc.stderr
     assert not (tmp_path / "ev").exists()
 

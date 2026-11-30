@@ -92,12 +92,15 @@ def test_zero_auth_reported_with_evidence(tmp_path, zeroauth_server):
     data = json.loads(out.read_text())
     assert data["exit_condition"] != "finding_at_or_above_high"
     assert data["discovery_status"] == "ZERO_AUTH_DETECTED"
-    assert data["severity_calibration_version"] == "2026.11.07.1"
+    assert data["severity_calibration_version"] == "2026.11.30.1"
     hits = [f for f in data["findings"] if f["rule"] == "ZERO-AUTH"]
     assert len(hits) == 1
     f = hits[0]
     assert f["severity"] == "MEDIUM"
-    assert "initialize response carried no tool list" in f["severity_basis"]
+    assert "structurally valid initialization" in f["severity_basis"]
+    assert "without a credential" in f["severity_basis"]
+    assert "session establishment" in f["severity_basis"]
+    assert "authorization impact not established" in f["severity_basis"]
     assert f["response_status"] == 200
     assert f["request_body"]
     assert f["response_body"]

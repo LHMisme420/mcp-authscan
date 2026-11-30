@@ -109,7 +109,7 @@ def open_session(endpoint, token, allow_private=None, allowed_hosts=None):
             "reason": "invalid MCP initialize result",
         }
 
-    if result["protocolVersion"] != PROTOCOL_VERSION:
+    if result["protocolVersion"] != PROTOCOL_VERSION and result["protocolVersion"] != "2024-11-05":
         return {
             "established": False,
             "http_status": status,

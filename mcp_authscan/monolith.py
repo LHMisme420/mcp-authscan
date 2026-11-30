@@ -683,9 +683,29 @@ def discover_oauth_endpoints(base_url, allowed_hosts=None, allow_private=None):
         try:
             with pinned_open(req, timeout=5, allow_private=allow_private) as resp:
                 if resp.status == 200:
-                    _raw = resp.read(65536).decode("utf-8", "replace")
-                    if "jsonrpc" not in _raw:
+                    from mcp_authscan.evidence_qualification import qualify_initialize_response
+
+                    _body = resp.read(65537)
+                    if len(_body) > 65536:
+                        print("[!] EQE-1: initialization response exceeds evidence budget", file=sys.stderr)
                         return None, None
+
+                    _qualified = qualify_initialize_response(
+                        resp.status, resp.headers, _body,
+                        request_id=init_payload["id"],
+                    )
+
+                    if not (
+                        _qualified.qualification == "VALID_OPERATION_RESULT"
+                        and _qualified.operation_succeeded
+                        and _qualified.compatible is True
+                    ):
+                        print("[!] EQE-1: " + _qualified.qualification, file=sys.stderr)
+                        return _direct_rfc8414_discovery(
+                            base, allow_private=allow_private
+                        )
+
+                    _raw = _body.decode("utf-8", "strict")
                     _de, _di = _derived_resource_metadata(base, allow_private=allow_private, allowed_hosts=allowed_hosts)
                     if _de:
                         print('[*] metadata names an authorization server, assessing OAuth not zero-auth', file=sys.stderr)
@@ -693,7 +713,16 @@ def discover_oauth_endpoints(base_url, allowed_hosts=None, allow_private=None):
                     # Unauthenticated access - zero-auth vulnerability detected
                     print(f"[!] ZERO-AUTH: Target responds to /initialize without authentication", file=sys.stderr)
                     _zb = sse_payload(_raw)
-                    _sev, _basis = grade_zero_auth(_zb)
+                    # COUNTERPROOF: initialization evidence cannot
+                    # establish tool execution or authorization impact.
+                    _sev = "MEDIUM"
+                    _basis = (
+                        "Correlated, structurally valid initialization "
+                        "result received without a credential; "
+                        "session establishment, tool invocation and "
+                        "authorization impact not established by "
+                        "this observation"
+                    )
                     zero_auth_info = {
                         "status": "ZERO_AUTH_DETECTED",
                         "severity": _sev,
@@ -704,6 +733,17 @@ def discover_oauth_endpoints(base_url, allowed_hosts=None, allow_private=None):
                         "response_body": _raw[:2000],
                         "response_body_truncated": len(_zb) > 2000,
                         "response_preview": _zb[:200],
+                        "qualification_observation": {
+                            "phase": "discovery",
+                            "operation": "initialize",
+                            "credential_context": "anonymous",
+                            "classification": _qualified.qualification,
+                            "http_status": resp.status,
+                            "body_sha256": _qualified.body_sha256,
+                            "initialization_observed": True,
+                            "protocol_version": _qualified.protocol_version,
+                            "compatible": _qualified.compatible,
+                        },
                     }
                     return None, zero_auth_info
         except HTTPError as e:
@@ -841,10 +881,9 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
     print(f"[*] Detected live server URL", file=sys.stderr)
     print(f"[*] Preflight: Checking if target is an MCP server...", file=sys.stderr)
 
-    # PREFLIGHT: Verify target is an MCP server before running probes
-    # POST /initialize should return 401 with WWW-Authenticate OR 200 with JSON
-    mcp_verified = False
-    sv = {'status': 'NOT_OBSERVED'}
+    # COUNTERPROOF EQE-1: qualify preflight evidence.
+    from mcp_authscan.evidence_qualification import qualify_preflight
+
     init_payload = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -852,8 +891,11 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
         "params": {
             "protocolVersion": "2024-11-05",
             "capabilities": {},
-            "clientInfo": {"name": "mcp-authscan", "version": VERSION}
-        }
+            "clientInfo": {
+                "name": "mcp-authscan",
+                "version": VERSION,
+            },
+        },
     }
 
     try:
@@ -864,77 +906,112 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
         req.data = json.dumps(init_payload).encode()
 
         try:
-            with pinned_open(req, timeout=5, allow_private=allow_private) as resp:
-                if resp.status in [200, 201, 202]:
-                    # Should be JSON-RPC response
-                    body = resp.read(65536).decode(errors='ignore')
-                    try:
-                        data = json.loads(sse_payload(body))
-                        if isinstance(data, dict) and ('jsonrpc' in data or ('result' in data or 'error' in data)):
-                            mcp_verified = True
-                            r = data.get('result') or {}
-                            i = r.get('serverInfo') or {}
-                            sv = {'status': 'OBSERVED', 'name': i.get('name'),
-                                  'version': i.get('version'),
-                                  'protocolVersion': r.get('protocolVersion')}
-                            print('[+] server', sv['name'], sv['version'],
-                                  sv['protocolVersion'], file=sys.stderr)
-                            print(f"[+] MCP server verified (HTTP {resp.status})", file=sys.stderr)
-                    except json.JSONDecodeError:
-                            pass
-                    else:
-                        # 200 but not JSON-RPC - not an MCP server, continue to OAuth discovery
-                        pass
-                elif resp.status == 400 or resp.status == 406:
-                    # 400: JSON-RPC error (malformed but MCP aware)
-                    # 406: Wrong content-type (path exists, headers wrong)
-                    # 405 is not accepted: the path refuses POST, so it is not an MCP endpoint
-                    body = resp.read(65536).decode(errors='ignore')
-                    if 'jsonrpc' in body or '{' in body:
-                        mcp_verified = True
-                        print(f"[+] MCP server verified (HTTP {resp.status} with JSON-RPC error)", file=sys.stderr)
+            with pinned_open(
+                req, timeout=5, allow_private=allow_private
+            ) as resp:
+                qualified = qualify_preflight(
+                    resp.status,
+                    resp.headers,
+                    resp.read(65537),
+                    request_id=init_payload["id"],
+                )
+
         except HTTPError as e:
-            if e.code == 401:
-                # A 401 is a live MCP OAuth endpoint only when it carries a Bearer
-                # challenge. Any other scheme, or no WWW-Authenticate header, is not
-                # demonstrated as MCP (not observed: mcp_verified stays False).
-                _wa = (e.headers.get("WWW-Authenticate", "") if e.headers else "") or ""
-                _scheme = _wa.split()[0].rstrip(",") if _wa.split() else ""
-                if _scheme.lower() == "bearer":
-                    mcp_verified = True
-                    print(f"[+] MCP server verified (HTTP 401 Bearer challenge)", file=sys.stderr)
-                else:
-                    print(f"[!] 401 without a Bearer challenge (scheme: {_scheme or 'absent'}); not confirmed as MCP", file=sys.stderr)
-            elif e.code in [400, 406]:
-                # Server returned error but in JSON format - still MCP (405 does not verify)
-                body = e.fp.read(65536).decode(errors='ignore') if e.fp else ""
-                if 'jsonrpc' in body or '{' in body:
-                    mcp_verified = True
-                    print(f"[+] MCP server verified (HTTP {e.code} with JSON-RPC response)", file=sys.stderr)
+            try:
+                raw = b"" if e.code == 401 else (
+                    e.fp.read(65537) if e.fp else b""
+                )
+                qualified = qualify_preflight(
+                    e.code,
+                    e.headers or {},
+                    raw,
+                    request_id=init_payload["id"],
+                )
+            finally:
+                e.close()
+
     except (URLError, socket.timeout, ConnectionError) as e:
-        # The target did not answer (refused, reset by peer, timeout): unreachable, not "not MCP".
-        print(f"[!] Target unreachable: {target_url} did not answer ({getattr(e, 'reason', e)})", file=sys.stderr)
+        print(
+            f"[!] Target unreachable: {target_url} did not answer",
+            file=sys.stderr,
+        )
         return findings, False, probe_status, None, ([], [])
 
-    print("[*] server_version", sv, file=sys.stderr)
-    if not mcp_verified:
-        print(f"[!] No MCP surface detected at {target_url}", file=sys.stderr)
-        print(f"[!] POST /initialize did not respond as MCP server (expected 401 with WWW-Authenticate, 200-202 with JSON-RPC, or 400 with JSON-RPC error)", file=sys.stderr)
-        preflight_info = {"status": "PREFLIGHT_FAILED"}
-    else:
-        preflight_info = {"status": "MCP_VERIFIED", "preflight_verified": True}
+    assessment_eligible = qualified.assessment_eligible
+
+    print(
+        f"[*] EQE-1 preflight: {qualified.classification}",
+        file=sys.stderr,
+    )
+    print(f"[*] {qualified.reason}", file=sys.stderr)
+
+    preflight_info = {
+        "status": (
+            "MCP_VERIFIED"
+            if qualified.initialization_observed
+            else "PREFLIGHT_FAILED"
+        ),
+        "preflight_verified": qualified.initialization_observed,
+        "preflight_classification": qualified.classification,
+        "assessment_eligible": assessment_eligible,
+    }
 
     print(f"[*] Attempting OAuth discovery...", file=sys.stderr)
 
     # Perform RFC 9728 → RFC 8414 discovery
     _scope_pre = set(allowed_hosts) if allowed_hosts else set(ALLOWED_HOSTS)
     oauth_endpoints, discovery_info = discover_oauth_endpoints(target_url, allowed_hosts=_scope_pre, allow_private=allow_private)
+    # COUNTERPROOF: later qualified evidence must not be discarded
+    # solely because an earlier preflight was inconclusive.
+    discovery_initialization_observed = (
+        (discovery_info or {}).get("status") == "ZERO_AUTH_DETECTED"
+    )
+
+    if discovery_initialization_observed:
+        assessment_eligible = True
+
+        discovery_info["preflight_classification"] = (
+            qualified.classification
+        )
+        discovery_info["discovery_initialization_observed"] = True
+        discovery_info["preflight_observation"] = {
+            "phase": "preflight",
+            "operation": "initialize",
+            "credential_context": "anonymous",
+            "classification": qualified.classification,
+            "body_sha256": qualified.body_sha256,
+            "initialization_observed": qualified.initialization_observed,
+            "assessment_eligible": qualified.assessment_eligible,
+            "authentication_verified": qualified.authentication_verified,
+            "reason": qualified.reason,
+            "digest_scope": "bytes_supplied_to_qualifier",
+        }
+
+        if qualified.classification == "BEARER_CHALLENGE_OBSERVED":
+            discovery_info["response_consistency"] = (
+                "REFUSAL_AND_INITIALIZATION_OBSERVED"
+            )
+        elif qualified.initialization_observed:
+            discovery_info["response_consistency"] = (
+                "INITIALIZATION_OBSERVED_TWICE"
+            )
+        else:
+            discovery_info["response_consistency"] = (
+                "LATER_INITIALIZATION_OBSERVED"
+            )
+
+        print(
+            "[*] COUNTERPROOF: "
+            + discovery_info["response_consistency"],
+            file=sys.stderr,
+        )
+
     from mcp_authscan.target_probes import run_target_probes
     _th = urlparse(target_url).hostname
     _scope = set(allowed_hosts) if allowed_hosts else set(ALLOWED_HOSTS)
     if _th:
         _scope.add(_th)
-    target_records, target_findings = run_target_probes(target_url, _scope, allow_private, rate_limit_count, rate_limit_window) if mcp_verified else ([], [])
+    target_records, target_findings = run_target_probes(target_url, _scope, allow_private, rate_limit_count, rate_limit_window) if assessment_eligible else ([], [])
     _common.debug(f"oauth_endpoints={oauth_endpoints}")
 
     if oauth_endpoints:
@@ -1086,7 +1163,7 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
         status_from_counts(probe_status, count_probes(all_records))
         return findings + target_findings, True, probe_status, discovery_info, (all_records, probe_results)
     else:
-        if not mcp_verified:
+        if not assessment_eligible:
             # Discovery did not establish an OAuth surface either. Do not
             # misreport an HTML/non-MCP target as a verified OAuth challenge.
             return findings, False, probe_status, preflight_info, ([], [])
@@ -1099,6 +1176,10 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
             _names = "issuer-identity resource-binding token-cache-control token-cors jwks-keys password-grant pkce-s256 redirect-uri-exact client-auth cross-tenant token-audience resource-authservers".split()
             _ran = set(r.probe_id for r in target_records)
             target_records = tuple(target_records) + tuple(mk_rec(probe_id=int(i), name=n, status="EXCLUDED", probe_class="authserver", prerequisites=("OAuth discovery RFC 9728 to RFC 8414",), prerequisite_met=False, limitation="No authorization server was discovered, so this probe was never sent") for i, n in zip(_ids, _names) if int(i) not in _ran)
+            status_from_counts(
+                probe_status,
+                count_probes(list(target_records)),
+            )
             return findings + target_findings, True, probe_status, discovery_info, (list(target_records), [])
 
         # Report DISCOVERY_INCOMPLETE with forensic details
@@ -1109,11 +1190,10 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
         # Return with DISCOVERY_INCOMPLETE status
         discovery_incomplete = {
             "status": "DISCOVERY_INCOMPLETE",
-            "preflight_status": ("MCP_VERIFIED" if mcp_verified else "MCP_NOT_OBSERVED"),
-            "preflight_status": "MCP_VERIFIED",
+            "preflight_status": qualified.classification,
             "discovery_attempted": True,
             "discovery_failed_at": "resource_metadata_or_oauth_server_metadata",
-            "message": "OAuth server detected but endpoint discovery chain incomplete"
+            "message": "OAuth endpoint discovery chain incomplete"
         }
         status_from_counts(probe_status, count_probes(list(target_records)))
         return findings + target_findings, True, probe_status, discovery_incomplete, (list(target_records), [])
@@ -1125,8 +1205,8 @@ def status_from_counts(status, counts):
 
 
 VERSION = __version__  # derived from the package; see mcp_authscan/__init__.py
-SEVERITY_CALIBRATION_VERSION = "2026.11.07.1"  # YYYY.MM.DD.N: zero-auth severity now reflects the demonstrated surface, not the mere absence of auth. CRITICAL only when a tool name shows a write/delete/execute action; see CHANGELOG "Severity calibration".
-PROBE_SET_VERSION = '2026.11.28.3'  # YYYY.MM.DD.N: America/New_York date the probe set changed, per-day counter from 1. History: CHANGELOG.md "Probe set stamps"; tests/test_probe_set_stamp.py fails if the probe set changes without a new stamp.
+SEVERITY_CALIBRATION_VERSION = "2026.11.30.1"  # YYYY.MM.DD.N: zero-auth severity now reflects the demonstrated surface, not the mere absence of auth. CRITICAL only when a tool name shows a write/delete/execute action; see CHANGELOG "Severity calibration".
+PROBE_SET_VERSION = '2026.11.30.1'  # YYYY.MM.DD.N: America/New_York date the probe set changed, per-day counter from 1. History: CHANGELOG.md "Probe set stamps"; tests/test_probe_set_stamp.py fails if the probe set changes without a new stamp.
 
 def get_git_metadata(target_path):
     """Extract git information if target is in a git repo."""
@@ -2832,7 +2912,7 @@ def main():
                 "severity_basis": discovery_info.get("severity_basis",
                     "zero-auth endpoint; severity basis not recorded"),
                 "title": "Unauthenticated MCP endpoint",
-                "evidence": "POST /initialize responded with HTTP 200 without authentication",
+                "evidence": "Correlated, structurally valid initialization result received without a credential",
                 "confidence": "HIGH",
                 "file": args.target,
                 "line": 0,
@@ -2844,7 +2924,7 @@ def main():
                 "response_body": discovery_info.get("response_body", ""),
                 "response_preview": discovery_info.get("response_preview", "HTTP 200 - MCP endpoint accessible"),
                 # Set from the tool-call probe outcome once it is known (see severity_basis).
-                "interpretation": "MCP server requires no authentication.",
+                "interpretation": "Anonymous initialization observed; broader authorization impact not established.",
                 "remediation": "Implement authentication and authorization controls for all MCP endpoints."
             }]
             probe_status = {'attempted': 0, 'passed': 0, 'failed': 0, 'not_observed': 0, 'observation': 0}
@@ -3352,6 +3432,20 @@ def main():
         canonical_payload.pop(key, None)
     
     canonical_payload["content_observed"] = getattr(args, "content_observed", {})
+    # COUNTERPROOF: preserve collected observations, not inferred verdicts.
+    _eqe_discovery = discovery_info or {}
+    _eqe_observations = [
+        _eqe_discovery[k]
+        for k in ("preflight_observation", "qualification_observation")
+        if isinstance(_eqe_discovery.get(k), dict)
+    ]
+    if _eqe_observations:
+        from mcp_authscan.evidence_qualification import QUALIFICATION_VERSION
+        canonical_payload["content_observed"]["evidence_qualification"] = {
+            "version": QUALIFICATION_VERSION,
+            "observations": _eqe_observations,
+            "response_consistency": _eqe_discovery.get("response_consistency"),
+        }
     t=((canonical_payload.get("content_observed") or {}).get("inspected") or {}).get("tools") or 0
     _tc_out = tool_call_probe.get("outcome") if tool_call_probe is not None else None
     if tool_call_probe is None or _tc_out == "NOT_ATTEMPTED":
@@ -3364,15 +3458,21 @@ def main():
         _tc_basis = "tool-call probe UNKNOWN"
     else:
         _tc_basis = "tool-call probe returned unexpected outcome %r" % (_tc_out,)
-    _tc_open = "MCP server completed the handshake with no authentication" + (
-        " and listed %d tool(s)." % t if t else ".")
+    _tc_open = (
+        "Anonymous initialization or session evidence observed. "
+        "Access to other operations is not established by this observation."
+    )
     if tool_call_probe is None or _tc_out == "NOT_ATTEMPTED":
         _tc_interp = _tc_open + " Tool invocation was not tested (tool-call probe not run)."
     elif _tc_out == "REFUSED":
         _tc_interp = _tc_open + " The tool-call probe was refused without a credential, so tool invocation was not shown to be open."
     elif _tc_out == "EXECUTED":
-        _tc_interp = ("MCP server requires no authentication. Any client can call tools, resources and prompts. "
-                      "The tool-call probe executed %s with no credential." % (tool_call_probe.get("tool") or "none"))
+        _tc_interp = (
+            "The tool-call probe reported successful execution of %s "
+            "without a credential. Access to other tools, resources "
+            "and prompts was not established."
+            % (tool_call_probe.get("tool") or "none")
+        )
     elif _tc_out == "UNKNOWN":
         _tc_interp = _tc_open + " The tool-call probe ran but its result was inconclusive (UNKNOWN), so tool invocation was not established."
     else:
@@ -3380,11 +3480,8 @@ def main():
     for f in F:
         if f.get("rule") == "ZERO-AUTH":
             f["interpretation"] = _tc_interp
-    if t:
-     for f in F:
-      if f.get("rule")=="ZERO-AUTH" and f.get("severity")=="MEDIUM":
-       f["severity"]="HIGH"
-       f["severity_basis"]="zero-auth; "+str(t)+" tool(s) listed with no auth, "+_tc_basis
+    # COUNTERPROOF: inspected content alone does not establish
+    # anonymous access. Escalation requires qualified provenance.
     canonical_payload["exit_contract"] = EXIT_CONTRACT
     canonical_payload["hash_scheme"] = HASH_SCHEME
     canonical_payload["run_started_at"] = datetime.fromtimestamp(scan_start_time, timezone.utc).isoformat(timespec="seconds")
@@ -3400,12 +3497,37 @@ def main():
     except EgressRefusalError as e:
         print('[!] %s' % e,file=sys.stderr)
         tools_digest={'captured':False,'endpoint':args.target,'reason':'egress refused at capture'}
-    if tools_digest.get('unauthenticated_session') and (tools_digest.get('tool_count') or _tc_out == 'EXECUTED') and _tc_out != 'REFUSED' and not any(f.get('rule')=='ZERO-AUTH' for f in F):
+    from mcp_authscan.evidence_qualification import qualify_anonymous_enumeration
+    _anonymous_tools_qualified = qualify_anonymous_enumeration(
+        tools_digest, args.target
+    )
+
+    if _anonymous_tools_qualified:
+        for f in F:
+            if f.get("rule") == "ZERO-AUTH" and f.get("severity") == "MEDIUM":
+                f["severity"] = "HIGH"
+                f["severity_basis"] = (
+                    "Anonymous session established; "
+                    + str(tools_digest["tool_count"])
+                    + " tool(s) enumerated without a credential; "
+                    + _tc_basis
+                )
+
+    if (
+        _anonymous_tools_qualified
+        and _tc_out != "REFUSED"
+        and not any(f.get("rule") == "ZERO-AUTH" for f in F)
+    ):
         tools_seen=tools_digest.get('tool_count') or 0
         F.append({
             'rule':'ZERO-AUTH',
             'severity':'HIGH' if tools_seen else 'MEDIUM',
-            'severity_basis':_tc_basis,
+            'severity_basis':(
+                "Anonymous session established; "
+                + str(tools_seen)
+                + " tool(s) enumerated without a credential; "
+                + _tc_basis
+            ),
             'title':'Unauthenticated MCP endpoint',
             'evidence':'initialize accepted with no credential presented; %s tool(s) listed without a credential' % tools_seen,
             'confidence':'HIGH',
@@ -3421,7 +3543,12 @@ def main():
             'interpretation':_tc_interp,
             'remediation':'Implement authentication and authorization controls for all MCP endpoints.',
         })
-    if tools_digest.get('http_status') in (401, 403):
+    # COUNTERPROOF: credentialed refusal cannot invalidate
+    # an earlier anonymous observation.
+    if (
+        not os.environ.get("MCPAUTHSCAN_TOKEN")
+        and tools_digest.get("http_status") in (401, 403)
+    ):
         for z in list(filter(lambda y: y.get('rule') == 'ZERO-AUTH', F)): F.remove(z)
     if canonical_payload["discovery_status"] == "ZERO_AUTH_DETECTED" and not any(f.get("rule") == "ZERO-AUTH" for f in F): canonical_payload["discovery_status"] = "NO_SURFACE_DEMONSTRATED"
     # Exit is decided here, after the last change to F, so the report cannot disagree with its exit code.
@@ -3458,6 +3585,13 @@ def main():
         # Authentication assurance must be signed independently of
         # whether access-class ledger observations were available.
         assurance_requested = getattr(args, "authentication_assurance", False)
+        qualification_present = "evidence_qualification" in (
+            canonical_payload.get("content_observed") or {}
+        )
+        if qualification_present:
+            from mcp_authscan import evidence_emit
+            if EVIDENCE_KEY not in canonical_payload:
+                canonical_payload[EVIDENCE_KEY] = evidence_emit.evidence_binding([])
         if assurance_requested:
             from mcp_authscan import evidence_emit
             content = canonical_payload.get("content_observed")
@@ -3486,6 +3620,10 @@ def main():
                     canonical_payload[SIG_VERSION_KEY] != (5 if deployment_record is not None else 4)
                     or operations_binding(canonical_payload) is None):
                 raise ValueError("authentication assurance requires signed content_observed.operations")
+            if qualification_present and (
+                    canonical_payload[SIG_VERSION_KEY] not in (4, 5)
+                    or operations_binding(canonical_payload) is None):
+                raise ValueError("qualification evidence requires signed operations")
             if deployment_record is not None and canonical_payload[SIG_VERSION_KEY] != 5:
                 raise ValueError("deployment acknowledgment requires signature version 5")
             signed_content(canonical_payload, F)

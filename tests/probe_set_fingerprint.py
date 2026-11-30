@@ -182,6 +182,29 @@ def components():
         "vocabulary": _vocabulary(),
         "code": {k: _canon(closure[k]) for k in sorted(closure)},
         # Tool description probe: its code and both versioned rule files are part of the probe set.
+        # COUNTERPROOF: qualification and live evidence paths.
+        "evidence_qualification": {
+            name: _canon(ast.parse(
+                (PACKAGE / name).read_text(encoding="utf-8")
+            ))
+            for name in (
+                "evidence_qualification.py",
+                "mcp_session.py",
+                "resource_probes.py",
+                "tools_digest_probe.py",
+            )
+        },
+        "live_assessment": {
+            node.name: _canon(node)
+            for node in ast.parse(
+                (PACKAGE / "monolith.py").read_text(encoding="utf-8")
+            ).body
+            if isinstance(node, ast.FunctionDef)
+            and node.name in (
+                "discover_oauth_endpoints",
+                "scan_live_server",
+            )
+        },
         "description_rules": {
             "code": _canon(ast.parse((PACKAGE / "description_probe.py").read_text(encoding="utf-8"))),
             "rules": json.loads((PACKAGE / "description_rules.json").read_text(encoding="utf-8")),

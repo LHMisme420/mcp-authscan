@@ -364,11 +364,28 @@ def signed_content(payload, findings):
     version = payload.get(SIG_VERSION_KEY, SIG_VERSION_GRADED)
     if isinstance(version, bool) or version not in SIG_VERSIONS:
         raise ValueError(f"sig_version: unknown value {version!r}")
-    canonical = canonical_report(payload, findings)
-    ev = evidence_binding(payload)
+    # COUNTERPROOF: qualification evidence must never sit
+    # outside the authenticated signature envelope.
     if version != SIG_VERSION_DEPLOYMENT and DEPLOYMENT_KEY in payload:
         raise ValueError("sig_version: %d does not cover deployment_acknowledgment; it requires sig_version 5"
                          % version)
+
+    co = payload.get(CONTENT_KEY)
+    if isinstance(co, dict) and "evidence_qualification" in co:
+        if version not in (
+            SIG_VERSION_OPERATIONS,
+            SIG_VERSION_DEPLOYMENT,
+        ):
+            raise ValueError(
+                "evidence_qualification requires signature version 4 or 5"
+            )
+        if operations_binding(payload) is None:
+            raise ValueError(
+                "evidence_qualification requires signed content_observed.operations"
+            )
+
+    canonical = canonical_report(payload, findings)
+    ev = evidence_binding(payload)
     if version == SIG_VERSION_GRADED:
         if ev is not None:
             raise ValueError("sig_version: 1 does not cover an evidence field; evidence requires sig_version 2")
