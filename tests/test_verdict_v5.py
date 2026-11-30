@@ -20,7 +20,8 @@ def report(scheme, **over):
     p = {"target": "https://mcp.example.com/mcp", "status": "FAIL", "total_checks": 2,
          "findings_count": 1, "probe_set_version": "2026.11.30.2", "coverage": "COMPLETE",
          "severity_counts": rv.severity_counts(FINDINGS), "hash_scheme": scheme, "schema_version": 3,
-         "probes": copy.deepcopy(PROBES), "tool_version": "1.1.55", "discovery_status": "OAUTH_DISCOVERED"}
+         "probes": copy.deepcopy(PROBES), "tool_version": "1.1.55", "discovery_status": "OAUTH_DISCOVERED",
+         "probes_declared": 2, "probes_reached": 2}
     p.update(over)
     return p
 

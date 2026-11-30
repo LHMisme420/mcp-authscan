@@ -49,7 +49,9 @@ def test_resource_identity_still_fails_on_a_different_path():
 
 
 # 2. Authorization server on a second host
-def test_second_host_authorization_server_in_scope_runs_probes():
+def test_second_host_authorization_server_in_scope_runs_probes(monkeypatch):
+    # main() writes the authorised set once at startup (target + --allow-host); mirror that here
+    monkeypatch.setattr(monolith, "ALLOWED_HOSTS", {"127.0.0.1", AS_HOST})
     with fixture(AS_HOST=AS_HOST, REGISTRATION="fail") as base:
         _, _, _, info, (records, _) = monolith.scan_live_server(
             base + "/mcp", allowed_hosts={"127.0.0.1", AS_HOST}, allow_private=True)
@@ -106,3 +108,22 @@ def test_cli_registers_only_with_the_flag():
         _cli(base, "--register-client")
         after = _clients(base)["registered"]
     assert before == [] and len(after) == 1
+
+
+def test_excluded_second_host_row_and_unchanged_set_regression_1_1_55():
+    before = set(monolith.ALLOWED_HOSTS)
+    with fixture(AS_HOST=AS_HOST) as base:
+        _, _, _, info, (records, _) = monolith.scan_live_server(base + "/mcp", allow_private=True)
+    assert monolith.ALLOWED_HOSTS == before
+    assert AS_HOST in (info or {}).get("discovered_hosts", [])          # recorded in discovery_info only
+    rows = [r for r in records if r.status == "EXCLUDED" and r.name == "authorization-server-scope"]
+    assert len(rows) == 1 and AS_HOST in rows[0].limitation
+
+
+def test_scan_never_writes_the_authorised_set(monkeypatch):
+    # The one path where a write inside scan_live_server could widen ALLOWED_HOSTS: a caller's
+    # allowed_hosts naming a host that main() did not authorise at startup.
+    monkeypatch.setattr(monolith, "ALLOWED_HOSTS", {"127.0.0.1"})
+    with fixture(AS_HOST=AS_HOST, REGISTRATION="fail") as base:
+        monolith.scan_live_server(base + "/mcp", allowed_hosts={"127.0.0.1", AS_HOST}, allow_private=True)
+    assert monolith.ALLOWED_HOSTS == {"127.0.0.1"}

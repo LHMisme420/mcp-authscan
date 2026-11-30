@@ -1,5 +1,5 @@
 """Data-driven report generation from OAuth probe records."""
-from .counts import count_probes, coverage, testable, CoverageError
+from .counts import count_probes, coverage, testable, CoverageError, reached_line
 
 PASS_EVIDENCE = {
     "issuer-identity": "authorization server metadata names its own issuer",
@@ -99,6 +99,7 @@ def render_summary(records):
         cov += f", {len(excl_rows)} distinct over {len(excluded)} records" if len(excl_rows) != len(excluded) else f", {len(excluded)} excluded"
     if not_impl:
         cov += f"; {len(not_impl)} not implemented"
+    cov += "; " + reached_line(counts)
     lines.append(cov)
 
     return lines

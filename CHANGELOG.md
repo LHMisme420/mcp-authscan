@@ -12,6 +12,13 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.56] - unreleased
+
+- `count_probes` reports `probes_declared` (every probe the set defines for the scan) and `probes_reached` (those with a PASS or FAIL verdict). Neither is inside `coverage()`: 1 of 15 reached with 14 EXCLUDED is still coverage 1.0, and the pair shows it.
+- Both are top-level report fields, printed as "reached X of Y declared" at the end of the Coverage line. `counts` keeps its existing keys.
+- verdict-v5 hashes both and refuses a report whose pair does not match its probe rows (description rows excluded, as in the counts). The v3 and v4 projections are unchanged.
+- Probe set: 2026.11.30.3.
+
 ## [1.1.55] - 2026-11-30
 
 **Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**

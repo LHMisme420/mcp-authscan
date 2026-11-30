@@ -44,7 +44,10 @@ class JsonCountsSingleSource(unittest.TestCase):
         counts = report["counts"]
 
         records = [SimpleNamespace(probe_id=x["probe_id"], status=x["status"]) for x in report["probes"] if x.get("probe_class") != "description"]
-        self.assertEqual(count_probes(records), counts)
+        recomputed = count_probes(records)
+        self.assertEqual((recomputed.pop("probes_declared"), recomputed.pop("probes_reached")),
+                         (report["probes_declared"], report["probes_reached"]))
+        self.assertEqual(recomputed, counts)
         self.assertEqual(set(VALID_STATUSES) | {"in_scope", "attempted"}, set(counts))
 
         printed = {}

@@ -76,7 +76,7 @@ HASH_SCHEME_V4 = "verdict-v4"
 # so two scans that differ only in the scanner release or the discovery outcome cannot share
 # a report_hash. v3 and v4 preimages are unchanged: an old report recomputes exactly as before.
 HASH_SCHEME_V5 = "verdict-v5"
-V5_HASHED_KEYS = ("tool_version", "discovery_status")
+V5_HASHED_KEYS = ("tool_version", "discovery_status", "probes_declared", "probes_reached")
 HASH_SCHEMES = (HASH_SCHEME, HASH_SCHEME_V4, HASH_SCHEME_V5)
 PROBE_ROW_KEYS = (
     "probe_id", "name", "status", "http_status",
@@ -137,6 +137,16 @@ def _check_description_rows(probes):
             raise ValueError("description row fields disagree with its hashed name: %r" % (p.get("name"),))
 
 
+def _check_declared_reached(payload):
+    """verdict-v5: probes_declared and probes_reached must be what count_probes gives over the
+    probe rows (description rows excluded, as the counts are), so a reviewer can recompute them."""
+    rows = [p for p in payload["probes"] if p.get("probe_class") != "description"]
+    want = (len(rows), sum(1 for p in rows if p.get("status") in ("PASS", "FAIL")))
+    if (payload["probes_declared"], payload["probes_reached"]) != want:
+        raise ValueError("probes_declared/probes_reached %r do not match the probe rows %r"
+                         % ((payload["probes_declared"], payload["probes_reached"]), want))
+
+
 def canonical_report(payload, findings):
     scheme = payload.get("hash_scheme", HASH_SCHEME)
     if scheme not in HASH_SCHEMES:
@@ -153,6 +163,8 @@ def canonical_report(payload, findings):
         result["hash_scheme"] = scheme
         result["probes"] = probe_rows(payload["probes"])
         _check_description_rows(payload["probes"])
+    if scheme == HASH_SCHEME_V5:
+        _check_declared_reached(payload)
     # Sorting by covered content makes timestamps and database insertion order
     # irrelevant. Preserve duplicates: two identical findings still count twice.
     result["findings"] = sorted(

@@ -24,7 +24,16 @@ def count_probes(records):
     counts["attempted"] = counts["in_scope"] - counts["EXCLUDED"] - counts["NOT_IMPLEMENTED"]
     assert counts["attempted"] + counts["EXCLUDED"] + counts["NOT_IMPLEMENTED"] == counts["in_scope"]
     assert sum(counts[s] for s in VALID_STATUSES) == counts["in_scope"]
+    # Every probe the set declares for this scan, and those that got a verdict (PASS or FAIL).
+    # Kept outside coverage(): 1 of 15 reached with 14 EXCLUDED is still coverage 1.0, and this
+    # pair is what shows how little of the set actually ran.
+    counts["probes_declared"] = counts["in_scope"]
+    counts["probes_reached"] = counts["PASS"] + counts["FAIL"]
     return counts
+
+
+def reached_line(counts):
+    return "reached %d of %d declared" % (counts["probes_reached"], counts["probes_declared"])
 
 
 def testable(counts):

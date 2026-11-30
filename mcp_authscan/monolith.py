@@ -1025,7 +1025,6 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
             parsed = urlparse(endpoint_url)
             h = (parsed.hostname or "").lower()
             if h in {x.lower() for x in _scope}:
-                ALLOWED_HOSTS.add(h)
                 oauth_server_urls.add(f"{parsed.scheme}://{parsed.netloc}")
             else:
                 out_of_scope.add(h)
@@ -1214,7 +1213,7 @@ def status_from_counts(status, counts):
 
 VERSION = __version__  # derived from the package; see mcp_authscan/__init__.py
 SEVERITY_CALIBRATION_VERSION = "2026.11.30.1"  # YYYY.MM.DD.N: zero-auth severity now reflects the demonstrated surface, not the mere absence of auth. CRITICAL only when a tool name shows a write/delete/execute action; see CHANGELOG "Severity calibration".
-PROBE_SET_VERSION = '2026.11.30.2'  # YYYY.MM.DD.N: America/New_York date the probe set changed, per-day counter from 1. History: CHANGELOG.md "Probe set stamps"; tests/test_probe_set_stamp.py fails if the probe set changes without a new stamp.
+PROBE_SET_VERSION = '2026.11.30.3'  # YYYY.MM.DD.N: America/New_York date the probe set changed, per-day counter from 1. History: CHANGELOG.md "Probe set stamps"; tests/test_probe_set_stamp.py fails if the probe set changes without a new stamp.
 
 def get_git_metadata(target_path):
     """Extract git information if target is in a git repo."""
@@ -3412,6 +3411,8 @@ def main():
     # from a set, so their order varies per process; fix the JSON order to the one reports always had.
     counts = count_probes(oauth_records)
     _COUNT_KEYS = ("in_scope", "attempted", "PASS", "FAIL", "NOT_OBSERVED", "EXCLUDED", "NOT_IMPLEMENTED")
+    canonical_payload["probes_declared"] = counts.pop("probes_declared")
+    canonical_payload["probes_reached"] = counts.pop("probes_reached")
     assert set(counts) == set(_COUNT_KEYS), sorted(counts)
     counts = {k: counts[k] for k in _COUNT_KEYS}
     canonical_payload["counts"] = counts
