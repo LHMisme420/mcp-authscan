@@ -15,7 +15,7 @@ aims to follow [Semantic Versioning](https://semver.org/).
 ## [1.1.55] - 2026-11-30
 
 **Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
-- `mcp_authscan-1.1.55-py3-none-any.whl`: `d86137861960da014ea8489809aa77eb9e727cdc58e049757ccd7a3d2af31d0c` (commit `e8b9916`, SOURCE_DATE_EPOCH 1796068044)
+- `mcp_authscan-1.1.55-py3-none-any.whl`: `278f3c48aa4a6c0280b1c314e7c3a96fafb508cacbbb51795d6073ad9876e6f3` (commit `e8b9916`, SOURCE_DATE_EPOCH 1796068044)
 
 - resource-binding [2] compares canonical forms: scheme and host lowercased, default port dropped, an empty path read as `/`. A protected-resource document naming the bare host now grades PASS against the same host with a trailing slash. A different path still fails.
 - Authorization servers on a host outside the authorised set (the target plus `--allow-host`) get no OAuth probes. The scan records one EXCLUDED row (`authorization-server-scope`) naming the host. Discovery no longer adds discovered hosts to the authorised set.
