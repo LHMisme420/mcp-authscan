@@ -1,11 +1,16 @@
 
 import { useState, type ChangeEvent } from 'react';
 
-const EXPECTED = '11679e0b0ff85b9fef6df4e3d440098aecf5fdf20e5d1c89b79ce6954809fc8a';
+const RECEIPTS = {
+  '1.1.54': 'd24e464480ac40ea320cfccc759825e02b1ee9720bd65eaedf94775feff611b9',
+  '1.1.46': '11679e0b0ff85b9fef6df4e3d440098aecf5fdf20e5d1c89b79ce6954809fc8a',
+};
 
 export default function ReleaseEvidence() {
+  const [version, setVersion] = useState<keyof typeof RECEIPTS>('1.1.54');
   const [message, setMessage] = useState('');
   const [hash, setHash] = useState('');
+  const expected = RECEIPTS[version];
 
   async function verify(event: ChangeEvent<HTMLInputElement>) {
     setMessage('');
@@ -28,8 +33,8 @@ export default function ReleaseEvidence() {
 
       setHash(calculated);
 
-      setMessage(calculated === EXPECTED
-        ? 'MATCH: Identical to the published v1.1.46 receipt.'
+      setMessage(calculated === expected
+        ? `MATCH: Identical to the published v${version} receipt.`
         : 'MISMATCH: This file differs from the published receipt.');
     } catch {
       setMessage('ERROR: Unable to check the file.');
@@ -42,11 +47,11 @@ export default function ReleaseEvidence() {
       <div className="verify-form-intro">
         <span className="eyebrow">Release Evidence</span>
         <h2 id="release-evidence-title">
-          Verify MCP AuthScan v1.1.46
+          Verify MCP AuthScan v{version}
         </h2>
         <p>
           Download verification-receipt.json from the{' '}
-          <a href="https://github.com/LHMisme420/mcp-authscan/releases/tag/v1.1.46">
+          <a href={`https://github.com/LHMisme420/mcp-authscan/releases/tag/v${version}`}>
             official GitHub Release
           </a>.
           Upload it below to compare its SHA-256.
@@ -54,6 +59,15 @@ export default function ReleaseEvidence() {
       </div>
 
       <div className="verify-form">
+        <label htmlFor="receipt-version">Release receipt</label>
+        <select id="receipt-version" value={version} onChange={event => {
+          setVersion(event.currentTarget.value as keyof typeof RECEIPTS);
+          setMessage('');
+          setHash('');
+        }}>
+          <option value="1.1.54">1.1.54 — COUNTERPROOF EQE-1</option>
+          <option value="1.1.46">1.1.46 — historical receipt</option>
+        </select>
         <label htmlFor="regression-receipt">
           Upload verification receipt
         </label>
@@ -75,7 +89,7 @@ export default function ReleaseEvidence() {
         )}
 
         <p style={{ overflowWrap: 'anywhere' }}>
-          Expected SHA-256: <code>{EXPECTED}</code>
+          Expected SHA-256: <code>{expected}</code>
         </p>
 
         <p>

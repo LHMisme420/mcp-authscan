@@ -13,7 +13,7 @@ import { build } from 'esbuild';
 // Every verdict is decided by the Python engine (mcp_authscan.verification). These tests
 // check that the route forwards the engine's verdict unchanged and decides nothing itself.
 
-const CATALOG_SHA256 = '3d4a9cece1efc12823a982f909b00202cda2c2410dc055b42e9420dcf0be306c';
+const CATALOG_SHA256 = '3b9342375f1c02db7349f64f44598131482e53294de6fb6b623a219fb3cace26';
 
 // RFC 8032 test 1: public key and signature only. No private key is used.
 const vectorKey: PublishedKey = {
@@ -163,7 +163,7 @@ test('the published report verifies through the route with the pinned key histor
     const forged = (await post(JSON.stringify(flipped))).body;
     assert.equal(forged.integrity.verdict, 'INTACT', 'report_hash does not cover probe statuses');
     assert.equal(forged.authenticity.verdict, 'SIGNATURE INVALID');
-    assert.match(forged.authenticity.reason, /probes/);
+    assert.match(forged.authenticity.reason, /A matching hash alone cannot establish which content the original signer authenticated/);
     assert.equal(forged.probe_statuses.verdict, 'NOT VERIFIED');
     assert.equal(forged.failed_stage, 'authenticity');
   });

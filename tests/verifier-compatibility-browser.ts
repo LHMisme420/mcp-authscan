@@ -16,7 +16,7 @@ const directory = mkdtempSync(join(tmpdir(), 'verifier-browser-'));
 const packageDir = join(directory, 'mcp_authscan');
 cpSync(join(root, 'mcp_authscan'), packageDir, { recursive: true,
   filter: path => !path.includes('__pycache__') && !path.includes('/.venv') });
-const fixtureDir = join(root, 'tests/fixtures/verifier-1.1.52');
+const fixtureDir = join(root, 'tests/fixtures', process.env.VERIFIER_FIXTURE_SET || 'verifier-1.1.52');
 const testKeys = JSON.parse(readFileSync(join(fixtureDir, 'keys.json'), 'utf8')).keys;
 const history = JSON.parse(readFileSync(join(packageDir, 'key_history.json'), 'utf8'));
 // Keep historical public keys so both supported sample reports are also checked.

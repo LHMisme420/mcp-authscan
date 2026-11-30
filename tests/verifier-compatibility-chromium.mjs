@@ -70,7 +70,16 @@ try {
     await evaluate("document.querySelector('button[type=submit]').click()");
     await wait("!!document.querySelector('#verify-result-title') && !document.querySelector('button[type=submit]').disabled");
   };
-  const cases = [
+  const counterproof = process.env.VERIFIER_FIXTURE_SET === 'verifier-1.1.54';
+  const cases = counterproof ? [
+    ['signed', 'INTACT', 'SIGNED BY'],
+    ['signed-form5', 'INTACT', 'SIGNED BY'],
+    ['altered-qualification', 'INTACT', 'SIGNATURE INVALID'],
+    ['downgraded', 'INTACT', 'DIVERGENCE'],
+    ['legacy-injection', 'INTACT', 'DIVERGENCE'],
+    ['tollbooth-2026-11-25', 'INTACT', 'SIGNED BY 9b79936f'],
+    ['tollbooth-authority-2026-11-21', 'INTACT', 'SIGNED BY 9b79936f'],
+  ] : [
     ['unsigned', 'INTACT', 'NOT SIGNED'],
     ['signed', 'INTACT', 'SIGNED BY'],
     ['altered', 'ALTERED', 'SIGNATURE INVALID'],
@@ -79,7 +88,8 @@ try {
     ['tollbooth-2026-11-25', 'INTACT', 'SIGNED BY 9b79936f'],
     ['tollbooth-authority-2026-11-21', 'INTACT', 'SIGNED BY 9b79936f'],
   ];
-  await mkdir('generated-artifacts/verifier152-browser', { recursive: true });
+  const output = `generated-artifacts/${counterproof ? 'counterproof154' : 'verifier152'}-browser`;
+  await mkdir(output, { recursive: true });
   for (const [name, integrity, authenticity] of cases) {
     await open();
     await upload(name.startsWith('tollbooth') ? `/${name}.json` : `/synthetic-fixtures/${name}.json`);
@@ -91,13 +101,39 @@ try {
     })`);
     assert.equal(actual.integrity, integrity, name);
     assert.ok(actual.authenticity.startsWith(authenticity), `${name}: ${actual.authenticity}`);
-    assert.match(actual.catalog, /3d4a9cece1ef/);
+    assert.match(actual.catalog, /3b9342375f1c/);
     results.push({ name, integrity: actual.integrity, authenticity: actual.authenticity });
     console.log(JSON.stringify(results.at(-1)));
     await evaluate("document.querySelector('#verify-result-title').scrollIntoView()");
     const screenshot = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 70 }, sessionId);
-    await writeFile(`generated-artifacts/verifier152-browser/${name}.jpg`, Buffer.from(screenshot.data, 'base64'));
+    await writeFile(`${output}/${name}.jpg`, Buffer.from(screenshot.data, 'base64'));
   }
+  if (counterproof) {
+    await open();
+    await evaluate(`(async()=>{
+      const text=await (await fetch('/synthetic-fixtures/verification-receipt.json')).text();
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([text],'verification-receipt.json',{type:'application/json'}));
+      const input=document.getElementById('regression-receipt');
+      input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    await wait("document.querySelector('[aria-labelledby=release-evidence-title]').innerText.includes('MATCH: Identical to the published v1.1.54 receipt.')");
+    results.push({name:'official-release-receipt',result:'MATCH'});
+    console.log('Official 1.1.54 release receipt: MATCH through browser file upload.');
+    await cdp('Page.navigate', { url: base + '/' }, sessionId);
+    await wait("!!document.querySelector('#counterproof-title')");
+    const home = await evaluate("document.body.innerText");
+    assert.match(home, /COUNTERPROOF EQE-1/);
+    assert.match(home, /2026\.11\.30\.1/);
+    assert.match(home, /6003586755a7baf695480f270a46b9b8a4a471c4f6962323a43782c575d70525/);
+    assert.match(home, /provenance is unavailable/);
+    const links = await evaluate("Array.from(document.querySelectorAll('a')).map(a=>a.href)");
+    assert.ok(links.includes('https://github.com/LHMisme420/mcp-authscan/releases/tag/v1.1.54'));
+    assert.ok(links.includes('https://github.com/LHMisme420/mcp-authscan/releases/download/v1.1.54/verification-receipt.json'));
+    results.push({name:'counterproof-home-release-links',result:'PASS'});
+    console.log('Home: COUNTERPROOF release metadata, limitations and official links present.');
+  }
+  if (!counterproof) {
   await open();
   await upload('/synthetic-fixtures/unsigned.json');
   await upload('/synthetic-fixtures/unsigned.json', 'verify-second-file',
@@ -114,8 +150,9 @@ try {
   comparison = await evaluate("document.querySelector('[aria-labelledby=verify-comparison-title]').innerText");
   assert.match(comparison, /ambiguous/);
   console.log('Duplicate identical DESC-0 instance: comparison explicitly refused as ambiguous.');
-  await writeFile('generated-artifacts/verifier152-browser/results.json', JSON.stringify(results, null, 2));
-  console.log('BROWSER ACCEPTANCE: 9 passed, 0 failed.');
+  }
+  await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));
+  console.log(`BROWSER ACCEPTANCE: ${counterproof ? results.length : 9} passed, 0 failed.`);
 } finally {
   browser.kill('SIGKILL');
 }

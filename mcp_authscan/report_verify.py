@@ -146,7 +146,7 @@ def canonical_report(payload, findings):
         result["probes"] = probe_rows(payload["probes"])
         # 2026.11.28.1/.2 predate the quoted-substring name contract. Keep
         # those historical reports readable under their original projection.
-        if payload.get("probe_set_version") == "2026.11.28.3":
+        if payload.get("probe_set_version") in ("2026.11.28.3", "2026.11.30.1"):
             _check_description_rows(payload["probes"])
     # Sorting by covered content makes timestamps and database insertion order
     # irrelevant. Preserve duplicates: two identical findings still count twice.
@@ -366,6 +366,14 @@ def signed_content(payload, findings):
     if version != SIG_VERSION_DEPLOYMENT and DEPLOYMENT_KEY in payload:
         raise ValueError("sig_version: %d does not cover deployment_acknowledgment; it requires sig_version 5"
                          % version)
+    # COUNTERPROOF: qualification evidence must never sit outside the
+    # authenticated signature envelope (reference 1.1.54 signed_content).
+    co = payload.get(CONTENT_KEY)
+    if isinstance(co, dict) and "evidence_qualification" in co:
+        if version not in (SIG_VERSION_OPERATIONS, SIG_VERSION_DEPLOYMENT):
+            raise ValueError("evidence_qualification requires signature version 4 or 5")
+        if operations_binding(payload) is None:
+            raise ValueError("evidence_qualification requires signed content_observed.operations")
     if version == SIG_VERSION_GRADED:
         if ev is not None:
             raise ValueError("sig_version: 1 does not cover an evidence field; evidence requires sig_version 2")

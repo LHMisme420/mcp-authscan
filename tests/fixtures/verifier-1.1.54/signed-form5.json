@@ -1,0 +1,143 @@
+{
+  "schema_version": 3,
+  "hash_scheme": "verdict-v4",
+  "tool_version": "1.1.54",
+  "probe_set_version": "2026.11.30.1",
+  "severity_calibration_version": "2026.11.30.1",
+  "target": "https://synthetic.example.invalid/mcp",
+  "status": "completed",
+  "total_checks": 0,
+  "coverage": 0.0,
+  "findings_count": 0,
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 0,
+    "INFO": 0
+  },
+  "findings": [],
+  "probes": [
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:fixture",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"fixture\"}",
+      "body_sha256": "2615f8961619ab3f6d0179b6b0fae6475c2433d5cb1152ef83163d4e99c5471f",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "fixture"
+    }
+  ],
+  "run_started_at": "2026-11-30T00:00:00+00:00",
+  "scope": "CONTROLLED OFFLINE SERIALIZER FIXTURE. NOT A SCAN OR ASSESSMENT.",
+  "evidence_hash_scheme": "probe-evidence-v1",
+  "evidence": {
+    "scheme": "evidence-binding-v1",
+    "states": [
+      {
+        "access_class": "anonymous",
+        "state_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  "provenance": {
+    "tool_version": "1.1.54",
+    "tool_manifest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "content_observed": {
+    "operations": [
+      "initialize"
+    ],
+    "session_established": true,
+    "credential_context": "anonymous",
+    "evidence_qualification": {
+      "version": "eqe-1",
+      "observations": [
+        {
+          "phase": "discovery",
+          "operation": "initialize",
+          "credential_context": "anonymous",
+          "classification": "VALID_OPERATION_RESULT",
+          "http_status": 200,
+          "body_sha256": "66287795ab989a4bb4f603bfc1ab1fe3c6d45c091d98b765b40c7b970bfd23ee",
+          "initialization_observed": true
+        }
+      ],
+      "response_consistency": "CONTROLLED_OFFLINE_OBSERVATION"
+    }
+  },
+  "sig_version": 5,
+  "report_hash": "902eaeb1d034fa707300b4512dd9205f1d0ad52727193dba48d419401f33a871",
+  "evidence_hash": "0b533ddb79fb476335fc7c7c3af72aee82e440f6997b86d5c435e73fabbc44e7",
+  "signature": {
+    "alg": "ed25519",
+    "key_id": "1d4c31c632b05b02d7ab9ec60cd805a74f1af82a7314d02ac6a5b4147c5e20ee",
+    "value": "0sFcFH-MVG0sBMJWUsitMNY4Rxpa-YOjFPQ5iojUkKggE6R9TWzEdT3LsUPOlRL3yhIDkE7hnuF1IbpEwBQjAQ"
+  },
+  "key_id": "1d4c31c632b05b02d7ab9ec60cd805a74f1af82a7314d02ac6a5b4147c5e20ee",
+  "deployment_acknowledgment": {
+    "schema": "deployment-acknowledgment-v1",
+    "challenge": {
+      "binding_scope": "unknown",
+      "challenge_id": "49e26977521a4c0af1f448f5e33d4f8e820a93340187b5db2687f1667a38f164",
+      "created_at": "2026-11-30T00:00:00Z",
+      "expires_at": "2026-11-30T01:00:00Z",
+      "nonce": "0ffbeccf4fd4a483b4e1c4f500d9496cdb734ea8798277d5971b439cdb4ddcda",
+      "publication_path": "/.well-known/mcp-authscan-challenge",
+      "schema": "deployment-challenge-v1",
+      "target": "https://synthetic.example.invalid/mcp"
+    },
+    "challenge_id": "49e26977521a4c0af1f448f5e33d4f8e820a93340187b5db2687f1667a38f164",
+    "nonce": "0ffbeccf4fd4a483b4e1c4f500d9496cdb734ea8798277d5971b439cdb4ddcda",
+    "requested_target": "https://synthetic.example.invalid/mcp",
+    "target": "https://synthetic.example.invalid/mcp",
+    "publication_origin": "https://synthetic.example.invalid",
+    "publication_url": "https://synthetic.example.invalid/.well-known/mcp-authscan-challenge",
+    "binding_scope": "unknown",
+    "result": "NOT_OBSERVED",
+    "reason": "Controlled offline fixture: network disabled",
+    "observation": {
+      "observed_at": "2026-11-30T00:00:00Z",
+      "request_attempted": false,
+      "method": "GET",
+      "url": "https://synthetic.example.invalid/.well-known/mcp-authscan-challenge",
+      "resolved_address": null,
+      "http_status": null,
+      "content_type": null,
+      "response_bytes": null,
+      "response_sha256": null,
+      "response_body_b64": null,
+      "tls_certificate_verified": false,
+      "tls_version": null,
+      "tls_peer_certificate_sha256": null,
+      "redirects_followed": false,
+      "credentials_sent": false,
+      "proxy_used": false,
+      "allow_private": false,
+      "timeout_seconds": 10,
+      "max_response_bytes": 1024,
+      "error": "Controlled offline fixture: network disabled"
+    },
+    "observer": "scanner-signed-observation",
+    "limitations": [
+      "The observation is the scanner's signed attestation; offline verification proves the record is unaltered and signed, not that the network request occurred.",
+      "Acknowledgment shows control of the publication location at observation time, not ownership of a particular MCP tenant; on a shared provider host it binds only the publication location.",
+      "Binding scope is declared by the reviewer and is never inferred from the hostname.",
+      "Acknowledgment does not demonstrate authorization security or current security posture.",
+      "Independent reviewer participation requires the reviewer to verify against the challenge they issued; a scanner-generated challenge alone establishes nothing about the reviewer."
+    ],
+    "statement": "This signed report records an acknowledgment challenge observed at the designated publication location for the named target. It does not establish tenant ownership, independently prove that the recorded network request occurred, demonstrate authorization security, or establish the deployment's current security posture."
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 3,
+  "hash_scheme": "verdict-v4",
+  "tool_version": "1.1.54",
+  "probe_set_version": "2026.11.30.1",
+  "severity_calibration_version": "2026.11.30.1",
+  "target": "https://synthetic.example.invalid/mcp",
+  "status": "completed",
+  "total_checks": 0,
+  "coverage": 0.0,
+  "findings_count": 0,
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 0,
+    "INFO": 0
+  },
+  "findings": [],
+  "probes": [
+    {
+      "probe_id": "DESC-0",
+      "name": "tool-description:fixture",
+      "status": "CLEAN",
+      "http_status": null,
+      "headers_observed": {},
+      "body_excerpt": "{\"kind\":\"tool\",\"tool\":\"fixture\"}",
+      "body_sha256": "2615f8961619ab3f6d0179b6b0fae6475c2433d5cb1152ef83163d4e99c5471f",
+      "prerequisites": [
+        "list readable without a credential"
+      ],
+      "prerequisite_met": true,
+      "limitation": null,
+      "probe_class": "description",
+      "detail": "no test matched",
+      "severity": null,
+      "severity_basis": "no test matched",
+      "endpoint": null,
+      "kind": "tool",
+      "tool": "fixture"
+    }
+  ],
+  "run_started_at": "2026-11-30T00:00:00+00:00",
+  "scope": "CONTROLLED OFFLINE SERIALIZER FIXTURE. NOT A SCAN OR ASSESSMENT.",
+  "evidence_hash_scheme": "probe-evidence-v1",
+  "evidence": {
+    "scheme": "evidence-binding-v1",
+    "states": [
+      {
+        "access_class": "anonymous",
+        "state_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  "provenance": {
+    "tool_version": "1.1.54",
+    "tool_manifest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "sig_version": 3,
+  "report_hash": "902eaeb1d034fa707300b4512dd9205f1d0ad52727193dba48d419401f33a871",
+  "evidence_hash": "0b533ddb79fb476335fc7c7c3af72aee82e440f6997b86d5c435e73fabbc44e7",
+  "signature": {
+    "alg": "ed25519",
+    "key_id": "1d4c31c632b05b02d7ab9ec60cd805a74f1af82a7314d02ac6a5b4147c5e20ee",
+    "value": "tdcHEKO-2Jb8EYcc5T3YpX_m274nFpb-alA5NsWWSjKo5Po6o-T6CKteLJZbrKyGrKP6MfJlkhCmASup9Q07DQ"
+  },
+  "key_id": "1d4c31c632b05b02d7ab9ec60cd805a74f1af82a7314d02ac6a5b4147c5e20ee",
+  "content_observed": {
+    "operations": [
+      "initialize"
+    ],
+    "session_established": true,
+    "credential_context": "anonymous",
+    "evidence_qualification": {
+      "version": "eqe-1",
+      "observations": [
+        {
+          "phase": "discovery",
+          "operation": "initialize",
+          "credential_context": "anonymous",
+          "classification": "VALID_OPERATION_RESULT",
+          "http_status": 200,
+          "body_sha256": "66287795ab989a4bb4f603bfc1ab1fe3c6d45c091d98b765b40c7b970bfd23ee",
+          "initialization_observed": true
+        }
+      ],
+      "response_consistency": "CONTROLLED_OFFLINE_OBSERVATION"
+    }
+  }
+}

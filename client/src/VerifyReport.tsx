@@ -281,6 +281,10 @@ export default function VerifyReport() {
             Signature forms 1–5 are supported. Form 5 also signs the deployment acknowledgment;
             verifying that signature authenticates the scanner’s record, not an independent
             observation of the deployment. Operations are authenticated only when declared.
+            COUNTERPROOF EQE-1 qualification observations are authenticated inside
+            content_observed by signature forms 4 or 5; forms 1–3 cannot carry them.
+            A valid signature authenticates the recorded observations, not their
+            independent reproduction or universal protocol coverage.
             Description rule IDs such as DESC-0 can occur for several tools. Comparison uses
             display-instance-v1: the rule ID and its hashed row name identify each description
             instance. Ambiguous repeated instances cannot be compared; no rows are discarded.

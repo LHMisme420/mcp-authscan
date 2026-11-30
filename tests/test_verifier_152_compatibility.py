@@ -27,8 +27,8 @@ def verify(report, keys=None):
 def test_catalog_matches_published_wheel_and_declares_current_releases():
     from mcp_authscan.releases import releases_for
     assert hashlib.sha256(V.catalog_path().read_bytes()).hexdigest() == V.CATALOG_SHA256
-    assert V.CATALOG_SHA256 == "3d4a9cece1efc12823a982f909b00202cda2c2410dc055b42e9420dcf0be306c"
-    assert releases_for("2026.11.28.3") == ["1.1.51", "1.1.52"]
+    assert V.CATALOG_SHA256 == "3b9342375f1c02db7349f64f44598131482e53294de6fb6b623a219fb3cace26"
+    assert releases_for("2026.11.28.3") == ["1.1.51", "1.1.52", "1.1.53"]
 
 
 @pytest.mark.parametrize("name,integrity,auth", [

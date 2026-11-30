@@ -1,0 +1,27 @@
+{
+  "product": "MCP AuthScan",
+  "release": "1.1.54",
+  "feature": "COUNTERPROOF",
+  "qualification_version": "eqe-1",
+  "probe_set_version": "2026.11.30.1",
+  "severity_calibration_version": "2026.11.30.1",
+  "source_commit": "05e68f01c875ec69db200ac4b19df3015aa8b397",
+  "receipt_created_at": "2026-11-30T17:19:16.213493+00:00",
+  "validation": {
+    "full_regression_passed": 1453,
+    "full_regression_failed": 0,
+    "skipped": 3,
+    "subtests_passed": 114,
+    "isolated_wheel_tests_passed": 55,
+    "production_signing_challenge": "PASS",
+    "qualification_tampering_rejection": "PASS",
+    "signature_downgrade_rejection": "PASS",
+    "website_adapter_challenge": "PASS",
+    "public_artifact_integrity": "PASS",
+    "live_website_validation": "PENDING"
+  },
+  "artifacts": {
+    "mcp_authscan-1.1.54-py3-none-any.whl": "6003586755a7baf695480f270a46b9b8a4a471c4f6962323a43782c575d70525",
+    "mcp_authscan-1.1.54.tar.gz": "3c61ee6545bf90c951366156c56a937bf482d63a75b40b698f43029e8d1f2ce2"
+  }
+}

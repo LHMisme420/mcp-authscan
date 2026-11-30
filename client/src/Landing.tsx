@@ -104,6 +104,17 @@ export default function Landing({ homepageVariant = false }: { homepageVariant?:
         </div>
       </section>
 
+      <section className="landing-section" aria-labelledby="counterproof-title">
+        <div className="wrap">
+          <div className="section-head">
+            <div><span className="eyebrow">Protocol evidence</span><h2 id="counterproof-title">COUNTERPROOF EQE-1</h2></div>
+            <p>Qualification observations make specific response behavior inspectable without turning a bounded test into a broad security claim.</p>
+          </div>
+          <p>EQE-1 qualifies protocol-valid responses, correlates each response to its request, and isolates credential contexts. It records signed qualification observations; an observation is authenticated only when covered by a verified signature using forms 4/5.</p>
+          <p className="plan-footnote">These observations do not prove universal server safety or authorization.</p>
+        </div>
+      </section>
+
       <section className="service-teaser" aria-labelledby="service-teaser-title">
         <div className="wrap service-teaser-inner">
           <div>
@@ -134,8 +145,10 @@ export default function Landing({ homepageVariant = false }: { homepageVariant?:
             </div>
             <div className="tooling-links" aria-label="Scanner project links">
               <pre className="free-run-command"><code>pip install mcp-authscan{"\n"}mcp-authscan https://api.example.com/mcp --authorized-by &quot;Your Name&quot; --auth-basis &quot;written consent&quot; --contact &quot;you@example.com&quot;</code></pre>
-              <p className="release-anchor">Current release: mcp-authscan 1.1.44, probe set 2026.11.23.1. Wheel sha256 <code>d01d148feba8199bdc9aadd2109680744eb8eb791c0dd629f1c77e749d3350c3</code>. Compare it: <code>pip download --no-deps mcp-authscan==1.1.44</code>, then <code>sha256sum</code> the wheel.</p>
-              <a className="text-link" href="https://pypi.org/project/mcp-authscan/" target="_blank" rel="noopener noreferrer">mcp-authscan on PyPI</a>
+              <p className="release-anchor">Current release: mcp-authscan 1.1.54, COUNTERPROOF EQE-1, probe set and severity calibration 2026.11.30.1. Wheel SHA256 <code>6003586755a7baf695480f270a46b9b8a4a471c4f6962323a43782c575d70525</code>; catalog SHA256 <code>3b9342375f1c02db7349f64f44598131482e53294de6fb6b623a219fb3cace26</code>. Artifact digest checks do not establish PyPI provenance; provenance is unavailable, and live website validation is pending.</p>
+              <a className="text-link" href="https://github.com/LHMisme420/mcp-authscan/releases/tag/v1.1.54" target="_blank" rel="noopener noreferrer">Release 1.1.54</a>
+              <a className="text-link" href="https://github.com/LHMisme420/mcp-authscan/releases/download/v1.1.54/verification-receipt.json" target="_blank" rel="noopener noreferrer">Verification receipt</a>
+              <a className="text-link" href="https://pypi.org/project/mcp-authscan/1.1.54/" target="_blank" rel="noopener noreferrer">mcp-authscan 1.1.54 on PyPI</a>
               <Link className="text-link" href="/sample-report">View sample report</Link>
               <Link className="text-link assessment-discovery-link" href="/assessment">An MCP AuthScan assessment</Link>
             </div>

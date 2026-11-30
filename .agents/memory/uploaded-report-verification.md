@@ -67,3 +67,16 @@ versioned identity made only from already-graded fields, refusing ambiguous
 instances rather than deduplicating or deriving identity from row order.
 Use isolated synthetic trust anchors only for tests; retain independent checks
 with the unchanged published registry and distinguish Preview from production.
+
+Review upstream explanatory text separately from its cryptographic contract
+when synchronizing a published wheel; do not overwrite approved local wording
+just to make whole modules byte-identical.
+
+**Why:** An upstream verifier still claimed an intact unkeyed hash proved
+graded content unchanged, despite correctly rejecting a rehashed tamper through
+the signature. Importing that prose would reintroduce a resolved user-facing
+defect without changing any cryptographic result.
+
+**How to apply:** Prove canonical signed-byte parity with the official artifact,
+but retain the independent integrity/authenticity explanation and its regression
+tests. Artifact digest agreement is also not publisher provenance.
