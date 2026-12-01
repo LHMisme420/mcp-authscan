@@ -17,7 +17,7 @@ aims to follow [Semantic Versioning](https://semver.org/).
 - `count_probes` reports `probes_declared` (every probe the set defines for the scan) and `probes_reached` (those with a PASS or FAIL verdict). Neither is inside `coverage()`: 1 of 15 reached with 14 EXCLUDED is still coverage 1.0, and the pair shows it.
 - Both are top-level report fields, printed as "reached X of Y declared" at the end of the Coverage line. `counts` keeps its existing keys.
 - verdict-v5 hashes both and refuses a report whose pair does not match its probe rows (description rows excluded, as in the counts). The v3 and v4 projections are unchanged.
-- Probe set: 2026.11.30.3.
+- Probe set: 2026.12.01.1.
 
 ## [1.1.55] - 2026-11-30
 
@@ -485,6 +485,7 @@ Ships probe set `2026.11.16.1`, which no earlier release carried. Its recorded c
 
 ### Probe set stamps
 
+- 2026.12.01.1: management-route consistency probe (`management-route-consistency`, target probe): the same credential-less GET and OPTIONS to the MCP path and to /admin /health /config /debug /metrics /restart /connect /stop on the same origin. FAIL (INCONSISTENT) when the MCP path returns 401/403 and a management route returns 2xx or 405; PASS (CONSISTENT) when every management route refuses; EXCLUDED (UNVERIFIABLE, prerequisite unmet) when the MCP path is not gated; NOT_OBSERVED when a management route gives no response. Adds one in-scope target record; on the suite fixtures it is EXCLUDED, so coverage and every existing PASS/FAIL verdict are unchanged. 2026.11.30.3 ships in no release.
 - 2026.11.28.3: Description rows: the FLAGGED row name now carries the quoted substring (ASCII-escaped) after the offset, so report_hash (hash_scheme verdict-v4, row projection probe_id, name, status, http_status, prerequisite_met, limitation, severity) covers verdict, severity, offset and quoted substring. Not a hash-schema change. The verifier rejects a FLAGGED description row whose displayed offset or substring disagrees with its name. evidence_hash (probe-evidence-v1) is unchanged and does not cover status.
 - 2026.11.28.2: Description probe gaps closed (rules 2026.11.28.2): tag/bidi/soft-hyphen characters, mixed-script lookalike words, URL-safe base64, obfuscated and protocol-relative domains, integer IPs, phrase matching after NFKC/whitespace/hidden-char folding, title field, prompts and resources graded. Calibration unchanged.
 - 2026.11.28.1: tool description probe (DESC-T1 hidden content, DESC-T2 off-domain destination, DESC-T3 annotation contradiction, DESC-T4 caller-directed phrase) over the tools/list items content_probe already fetched; no new request. FLAGGED rows carry test id, field, quoted substring and offset in body_sha256; CLEAN per tool; EXCLUDED when the list is unreadable. Severity MEDIUM, HIGH only for off-domain within one sentence of a credential word or an annotation contradiction (calibration 2026.11.28.1). Answer keys: tests/fixtures/description_answer_key.json.

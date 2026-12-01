@@ -149,7 +149,8 @@ def test_coverage_is_over_the_declared_probe_set(monkeypatch):
 
     counts = count_probes(records)
     # 11 OAuth records plus CORS, rate-limit and, since 367ea5f, alternate transport (probe 15).
-    assert counts["in_scope"] == 14
+    # 2026.12.01.1 adds management-route consistency (EXCLUDED here: /mcp answers 404, not gated).
+    assert counts["in_scope"] == 15
     assert "alternate transport on the same host" in {r.name for r in records}
     assert len({r.name for r in records}) == counts["in_scope"]
     assert [r.name for r in records if r.status == "NOT_IMPLEMENTED"] == []

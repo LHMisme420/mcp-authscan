@@ -75,7 +75,7 @@ def test_ungated_mcp_path_is_unverifiable():
     p = run_fixture("tests/mgmt_fixture_mcp_only.py", 9213)
     try:
         r = probe_management_routes("http://127.0.0.1:9213/not-mcp", **LOCAL)
-        assert r.status == "NOT_OBSERVED", r.detail
+        assert r.status == "EXCLUDED", r.detail
         assert r.detail.startswith("UNVERIFIABLE:"), r.detail
     finally:
         stop(p)

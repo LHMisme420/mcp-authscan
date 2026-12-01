@@ -47,7 +47,7 @@ def test_target_probes_survive_a_raising_probe(monkeypatch):
                                                  allow_private=True)
     by_id = {str(r.probe_id): r for r in records}
     assert by_id["15"].status == "NOT_OBSERVED"
-    assert len(records) == 3
+    assert len(records) == 4  # CORS, rate limit, alt transport, management-route consistency
 
 
 def test_fingerprint_still_sees_every_isolated_probe():

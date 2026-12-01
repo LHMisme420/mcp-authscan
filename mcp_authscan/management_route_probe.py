@@ -6,7 +6,8 @@ Sends the same credential-less GET and OPTIONS to the MCP path and to
 Grade -> status (VALID_STATUSES in _common.py is closed, so the grade leads `detail`):
   INCONSISTENT -> FAIL          MCP path returns 401/403 and a management route returns 2xx or 405
   CONSISTENT   -> PASS          MCP path returns 401/403 and every management route refuses
-  UNVERIFIABLE -> NOT_OBSERVED  MCP path is not gated, or a management route gave no response
+  UNVERIFIABLE -> EXCLUDED      MCP path is not gated (unmet prerequisite, per record() in _common.py)
+  UNVERIFIABLE -> NOT_OBSERVED  MCP path is gated, but a management route gave no response
 """
 import hashlib
 from urllib.parse import urlsplit, urlunsplit
@@ -77,7 +78,9 @@ def probe_management_routes(target_url, allow_private=None, allowed_hosts=None):
             s, _raw, err = _send(url, m, allow_private, allowed_hosts)
             mgmt_obs.append({"path": urlsplit(url).path, "method": m, "status": s, "error": err})
     g, why = grade(mcp_obs, mgmt_obs)
+    # Ungated MCP path is an unmet prerequisite: EXCLUDED, per the record() rule in _common.py.
+    status = STATUS_OF[g] if any(o["status"] in GATED for o in mcp_obs) else "EXCLUDED"
     gate_status = next((o["status"] for o in mcp_obs if o["status"] in GATED), mcp_obs[0]["status"])
-    return ProbeRecord(probe_id=PROBE_ID, name=PROBE_ID, status=STATUS_OF[g], http_status=gate_status,
+    return ProbeRecord(probe_id=PROBE_ID, name="management-route consistency on the same host", status=status, http_status=gate_status,
                        body_sha256=hashlib.sha256(mcp_body).hexdigest(),
                        detail="%s: %s" % (g, why), endpoint=target_url)

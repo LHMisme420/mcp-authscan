@@ -84,7 +84,11 @@ def run_target_probes(target_url, allowed_hosts=None, allow_private=False, rate_
                         allow_private=allow_private, endpoint=target_url)
     t_rec = isolated(15, "alternate transport on the same host", altprobe, target_url, allowed=allowed_hosts,
                      endpoint=target_url)
-    records = [rec, rate_rec, t_rec]
+    from mcp_authscan.management_route_probe import PROBE_ID as _MGMT_ID, probe_management_routes
+    m_rec = isolated(_MGMT_ID, "management-route consistency on the same host", probe_management_routes,
+                     target_url, allowed_hosts=allowed_hosts, allow_private=allow_private,
+                     endpoint=target_url)
+    records = [rec, rate_rec, t_rec, m_rec]
     if rec.status != "FAIL":
         return records, t_findings(target_url, t_rec)
     return records, t_findings(target_url, t_rec) + [{

@@ -52,8 +52,9 @@ PROBE_SET_RELEASES = {
     "2026.11.30.1": ["1.1.54"],
     # Planned release; does not establish publication.
     "2026.11.30.2": ["1.1.55"],
+    # 2026.11.30.3 ships in no release: superseded by 2026.12.01.1 before 1.1.56 was tagged.
     # Planned release; does not establish publication.
-    "2026.11.30.3": ["1.1.56"],
+    "2026.12.01.1": ["1.1.56"],
 }
 
 

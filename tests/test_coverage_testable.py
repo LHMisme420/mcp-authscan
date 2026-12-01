@@ -40,10 +40,11 @@ class CoverageOverTestable(unittest.TestCase):
         excluded = sorted(x["name"] for x in report["probes"] if x["status"] == "EXCLUDED" and x.get("probe_class") != "description")
         # 11 OAuth records plus CORS, rate-limit and, since 367ea5f, alternate transport (probe 15),
         # which this fixture answers 404 on /sse and so EXCLUDES. Testable stays 7.
-        self.assertEqual(14, counts["in_scope"])
-        self.assertEqual(["alternate transport on the same host", "cross-origin read on the MCP endpoint", "pkce-s256",
+        self.assertEqual(15, counts["in_scope"])  # + management-route consistency (2026.12.01.1)
+        self.assertEqual(["alternate transport on the same host", "cross-origin read on the MCP endpoint",
+                          "management-route consistency on the same host", "pkce-s256",
                           "rate limiting on the endpoint", "redirect-uri-exact", "token-audience", "token-cors"], excluded)
-        self.assertEqual(7, counts["EXCLUDED"])
+        self.assertEqual(8, counts["EXCLUDED"])  # + management-route consistency: /mcp not gated here
         testable = counts["in_scope"] - counts["EXCLUDED"]
         self.assertEqual(7, testable)
         self.assertEqual(7, counts["PASS"] + counts["FAIL"])
@@ -54,7 +55,7 @@ class CoverageOverTestable(unittest.TestCase):
         self.assertIsNotNone(m, "printed coverage line: %r" % lines[0])
         self.assertEqual((7, 7), (int(m.group(1)), int(m.group(2))))
         self.assertEqual(report["coverage"], float(m.group(3)))
-        self.assertIn("7 excluded", lines[0])
+        self.assertIn("8 excluded", lines[0])
 
 
 if __name__ == "__main__":
