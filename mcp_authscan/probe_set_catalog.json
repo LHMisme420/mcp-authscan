@@ -400,6 +400,19 @@
         "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
         "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40"
       }
+    },
+    "2026.12.01.1": {
+      "changed": "management-route consistency probe: credential-less GET/OPTIONS to the MCP path and /admin /health /config /debug /metrics /restart /connect /stop; FAIL when the MCP path refuses (401/403) and a management route answers 2xx or 405, EXCLUDED when the MCP path is not gated.",
+      "fingerprint": "a9681c98d5b644c29f2180e286102875790d2ae039ad09ed22e378842dfd7dbf",
+      "components": {
+        "code": "3d6ae58ff5a200cf1e1d27b64a5d8828cbb249487d21dc9e8845b8778a5afdb3",
+        "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4",
+        "evidence_qualification": "dfe98164e11ffa6a3a86a5af741618a35b8ec1934cfea14fc2526bdedb4b13dc",
+        "live_assessment": "312024a27edd8ddce4d7124fdb02d8a7b062faedb83af1cef7f27d7edead3b8f",
+        "probe_order": "e5f2f9954681d0c9201e78b5225e30262b85f635f327c78eefa0b1dd07c0f736",
+        "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
+        "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40"
+      }
     }
   }
 }
