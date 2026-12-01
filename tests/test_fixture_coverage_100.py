@@ -139,6 +139,10 @@ def test_coverage_is_over_the_declared_probe_set(monkeypatch):
     # Same flags main() sets for --allow-private and a discovered host.
     monkeypatch.setattr(monolith, "ALLOW_PRIVATE_TARGETS", True, raising=False)
     monkeypatch.setattr(oauth_probes_v2, "ALLOW_PRIVATE_TARGETS", True, raising=False)
+    # main() also authorizes the target host (monolith.py, ALLOWED_HOSTS); without it the OAuth server
+    # is out of scope and only the target probes run. Set it here instead of inheriting it from another test.
+    for mod in {monolith, getattr(monolith, "_realmono", monolith)}:
+        monkeypatch.setattr(mod, "ALLOWED_HOSTS", {"127.0.0.1"}, raising=False)
     server = HTTPServer(("127.0.0.1", 9000), CompleteHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
