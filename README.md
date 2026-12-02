@@ -177,3 +177,5 @@ Policy keys the gate reads: `trusted-signers`, `required-probes`, `forbidden-fin
 
 
 - [Revocation-assurance gap for MCP handles](docs/REVOCATION-ASSURANCE-GAP.md) (draft)
+
+- [Revocation-assurance gap for MCP handles](docs/REVOCATION-ASSURANCE-GAP.md)
