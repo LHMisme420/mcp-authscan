@@ -22,3 +22,7 @@ Applies to servers that return durable application-level handles. Public documen
 ## Relation to MCP Tasks
 Maps to the `io.modelcontextprotocol/tasks` extension and long-running work where task IDs act as capabilities.
 
+
+## Verification Summary
+
+See [latest-evidence-summary.txt](latest-evidence-summary.txt) for the output of `python -m mcp_authscan.verify` against the current evidence files.
