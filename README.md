@@ -191,3 +191,5 @@ Policy keys the gate reads: `trusted-signers`, `required-probes`, `forbidden-fin
 
 **Why `sig_version` 3 is required.** `report_hash` does not cover individual probe statuses, and only a `sig_version` 3 signature does. Below version 3, a probe status can be edited without breaking the hash or the signature ([GHSA-jvh3-qvpr-qm8q](https://github.com/LHMisme420/mcp-authscan/security/advisories/GHSA-jvh3-qvpr-qm8q), fixed in 1.1.35). `python -m mcp_authscan.report_verify` labels every line `[probes: signed]` only when a `sig_version` 3 signature was checked with `--keys`, and `[probes: NOT VERIFIED ...]` otherwise. A bare `MATCH` proves the graded fields, not the probes. `python -m mcp_authscan.verify REPORT.json` checks the signature against the pinned key history by default and prints `PROBE_STATUSES=VERIFIED` only for a verified `sig_version` 3 or 4 signature; `--json` prints the full verdict (catalog, format, integrity, authenticity), the same engine the site uses. Lines for `sig_version` 4 reports also show `[operations: signed]` when checked with `--keys`.
 
+
+- [Revocation-assurance gap for MCP handles](docs/REVOCATION-ASSURANCE-GAP.md) (draft)
