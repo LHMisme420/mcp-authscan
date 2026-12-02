@@ -26,3 +26,6 @@ Maps to the `io.modelcontextprotocol/tasks` extension and long-running work wher
 ## Verification Summary
 
 See [latest-evidence-summary.txt](latest-evidence-summary.txt) for the output of `python -m mcp_authscan.verify` against the current evidence files.
+
+## Evidence Location
+Signed raw files, SHA-256 manifests, and Ed25519 signatures for the differential sequence are available at the verification endpoint referenced in the original posts and Episode 02 briefing.
