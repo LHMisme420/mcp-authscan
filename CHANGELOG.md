@@ -12,7 +12,10 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.1.56] - unreleased
+## [1.1.56] - 2026-12-03
+
+**Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
+- `mcp_authscan-1.1.56-py3-none-any.whl`: `d6d1abe1e31c053f792bc42811460f8f75878e56bad755391144415b35a1d41b` (commit `fea877d`, SOURCE_DATE_EPOCH 1796303633)
 
 - `count_probes` reports `probes_declared` (every probe the set defines for the scan) and `probes_reached` (those with a PASS or FAIL verdict). Neither is inside `coverage()`: 1 of 15 reached with 14 EXCLUDED is still coverage 1.0, and the pair shows it.
 - Both are top-level report fields, printed as "reached X of Y declared" at the end of the Coverage line. `counts` keeps its existing keys.
