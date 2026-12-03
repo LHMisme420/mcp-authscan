@@ -150,5 +150,5 @@ def test_site_verifier_signed_by_on_report_with_prior_row(two_runs):
     assert _entry(report_b)["prior_row"] is not None
     result = verification.verify(json.dumps(report_b), anchor=verification.anchor_from_keys(keys))
     assert (result["integrity"]["verdict"], result["authenticity"]["verdict"]) == ("INTACT", "SIGNED BY")
-    assert result["probe_statuses"]["verdict"] == ("VERIFIED" if report_b.get("sig_version") in (3, 4) else "NOT VERIFIED")
+    assert result["probe_statuses"]["verdict"] == ("VERIFIED" if report_b.get("sig_version") in (3, 4, 6) else "NOT VERIFIED")
     assert verify_text(json.dumps(report_b))["verdict"] == "INTACT"

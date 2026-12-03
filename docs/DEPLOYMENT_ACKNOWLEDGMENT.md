@@ -88,7 +88,9 @@ The same function (`deployment_ack.evaluate`) decides the result when the scan o
 and again when the offline verifier recomputes it. A signed record whose stated result
 differs from what its own observation supports is `INVALID`.
 
-## Signature form: sig_version 5
+## Signature form: sig_version 5 (6 from 1.1.56)
+
+From 1.1.56, new signatures use sig_version 6: the form-5 content described below plus the scan record (every field present at signing, listed in `signed_keys`). A form-5 report still verifies, and its acknowledgment is still checked as described here.
 
 The record is stored as `deployment_acknowledgment`. It is outside `report_hash`, so graded
 hashes are unchanged, and inside a new signature form:

@@ -64,7 +64,7 @@ def _signature_valid(report, public):
 def test_signed_report_binds_state_id(signed_scan):
     report, public = signed_scan
     # The content probe records operations, so a signed scan is sig_version 4.
-    assert report["sig_version"] == 4 and isinstance(report["content_observed"]["operations"], list)
+    assert report["sig_version"] == 6 and isinstance(report["content_observed"]["operations"], list)
     [entry] = report["evidence"]["states"]
     assert entry["access_class"] == "anonymous" and len(entry["state_id"]) == 64
     assert _signature_valid(report, public)
@@ -118,7 +118,7 @@ def test_form_2_bytes_carry_sig_version():
     ({"evidence": EV}, "sig_version: 1 does not cover"),                 # evidence with no declared form
     ({"sig_version": 1, "evidence": EV}, "sig_version: 1 does not cover"),
     ({"sig_version": 2}, "requires an evidence field"),
-    ({"sig_version": 6, "evidence": EV}, "unknown value"),
+    ({"sig_version": 7, "evidence": EV}, "unknown value"),
     ({"sig_version": 5, "evidence": EV}, "requires a provenance field"),
     ({"sig_version": 5, "evidence": EV, "provenance": {"tool_version": "t", "tool_manifest": "a" * 64}},
      "requires a deployment_acknowledgment field"),
@@ -196,7 +196,7 @@ def _site_verdict(report, public):
 
 def test_site_verifier_signed_by_on_evidence_report(signed_scan):
     report, public = signed_scan
-    assert report["sig_version"] == 4 and report["evidence"]["states"]
+    assert report["sig_version"] == 6 and report["evidence"]["states"]
     assert _site_verdict(report, public) == ("INTACT", "SIGNED BY")
 
 

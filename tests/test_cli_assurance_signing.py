@@ -138,7 +138,7 @@ def test_incomplete_discovery_assurance_signed_v4(tmp_path):
 
     assert result.returncode == 5, result.stderr
     assert report["completed"] is False
-    assert report["sig_version"] == 4
+    assert report["sig_version"] == 6
     assert report["evidence"]["states"] == []
     assert report["provenance"]
 

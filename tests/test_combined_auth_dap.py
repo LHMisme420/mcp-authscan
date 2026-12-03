@@ -132,7 +132,7 @@ def _gate(world, tmp_path, doc, policy):
 
 def test_j_combined_scan_produces_one_signed_form5_report(world):
     report = world["report"]
-    assert report["sig_version"] == 5, world["result"].stderr
+    assert report["sig_version"] == 6, world["result"].stderr
     content = report["content_observed"]
     assert "initialize" in content["operations"] and content["session_established"] is True
     assurance = content["authentication_assurance"]
@@ -154,10 +154,10 @@ def test_a_engine_verifies_every_form5_component(world):
     engine = verification.verify(_bytes(world["report"]), anchor=world["anchor"])
     assert engine["failed_stage"] is None
     assert engine["authenticity"]["verdict"] == "SIGNED BY"
-    assert engine["authenticity"]["sig_version"] == 5
+    assert engine["authenticity"]["sig_version"] == 6
     assert engine["authenticity"]["covers"] == ["graded report", "evidence", "probes", "provenance",
-                                                "content_observed.operations", "deployment_acknowledgment"]
-    for name in ("evidence", "probe_statuses", "provenance", "operations", "deployment_acknowledgment"):
+                                                "content_observed.operations", "deployment_acknowledgment", "scan record"]
+    for name in ("evidence", "probe_statuses", "provenance", "operations", "deployment_acknowledgment", "scan_record"):
         assert engine[name]["verdict"] == "VERIFIED", (name, engine[name])
     out = dap.verify_report(_bytes(world["report"]), world["challenge"], anchor=world["anchor"])
     assert out["verdict"] == dap.ACKNOWLEDGED, out["reason"]

@@ -437,7 +437,7 @@ def verify_report(report, reviewer_challenge, *, anchor="packaged"):
     result = verification.verify(report, anchor=anchor)
     auth = result.get("authenticity", {})
     integrity_ok = result.get("integrity", {}).get("verdict") == "INTACT"
-    signed = (auth.get("verdict") == "SIGNED BY" and auth.get("sig_version") == rv.SIG_VERSION_DEPLOYMENT
+    signed = (auth.get("verdict") == "SIGNED BY" and auth.get("sig_version") in (rv.SIG_VERSION_DEPLOYMENT, rv.SIG_VERSION_RECORD)
               and result.get("deployment_acknowledgment", {}).get("verdict") == "VERIFIED")
     _check(checks, "report_integrity", integrity_ok, result.get("integrity", {}).get("verdict"))
     _check(checks, "report_signature", signed, "%s (sig_version %r)" % (auth.get("verdict"), auth.get("sig_version")))

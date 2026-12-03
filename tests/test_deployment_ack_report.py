@@ -95,7 +95,7 @@ def _resign(report, key):
 
 
 def test_scan_binds_acknowledgment_into_sig_version_5(world, report):
-    assert report["sig_version"] == 5
+    assert report["sig_version"] == 6
     record = report["deployment_acknowledgment"]
     assert record["result"] == "ACKNOWLEDGED", record["reason"]
     assert record["challenge_id"] == world["challenge"]["challenge_id"]

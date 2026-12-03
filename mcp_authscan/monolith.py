@@ -3594,7 +3594,7 @@ def main():
     ledgers = open_ledgers(args, observations, canonical_payload)
     if args.sign:
         from mcp_authscan.report_signing import sign_report
-        from mcp_authscan.report_verify import EVIDENCE_KEY, PROVENANCE_KEY, SIG_VERSION_KEY, build_provenance, operations_binding, sig_version_for, signed_content
+        from mcp_authscan.report_verify import EVIDENCE_KEY, PROVENANCE_KEY, SIG_VERSION_KEY, SIGNED_KEYS_KEY, SIG_VERSION_RECORD, build_provenance, operations_binding, record_keys, sig_version_for, signed_content
         # Declare the signed form explicitly; a verifier reads it, it does not guess it.
         # Authentication assurance must be signed independently of
         # whether access-class ledger observations were available.
@@ -3628,17 +3628,19 @@ def main():
             if EVIDENCE_KEY in canonical_payload:
                 canonical_payload[PROVENANCE_KEY] = build_provenance()
             canonical_payload[SIG_VERSION_KEY] = sig_version_for(canonical_payload)
+            if canonical_payload[SIG_VERSION_KEY] == SIG_VERSION_RECORD:
+                canonical_payload[SIGNED_KEYS_KEY] = record_keys(canonical_payload)
             # Never downgrade or drop a component: assurance needs signed operations
             # (form 4, or form 5 alongside an acknowledgment); an acknowledgment needs form 5.
             if assurance_requested and (
-                    canonical_payload[SIG_VERSION_KEY] != (5 if deployment_record is not None else 4)
+                    canonical_payload[SIG_VERSION_KEY] != SIG_VERSION_RECORD
                     or operations_binding(canonical_payload) is None):
                 raise ValueError("authentication assurance requires signed content_observed.operations")
             if qualification_present and (
-                    canonical_payload[SIG_VERSION_KEY] not in (4, 5)
+                    canonical_payload[SIG_VERSION_KEY] != SIG_VERSION_RECORD
                     or operations_binding(canonical_payload) is None):
                 raise ValueError("qualification evidence requires signed operations")
-            if deployment_record is not None and canonical_payload[SIG_VERSION_KEY] != 5:
+            if deployment_record is not None and canonical_payload[SIG_VERSION_KEY] != SIG_VERSION_RECORD:
                 raise ValueError("deployment acknowledgment requires signature version 5")
             signed_content(canonical_payload, F)
         except Exception as exc:
@@ -3651,6 +3653,7 @@ def main():
         if not sign_report(canonical_payload, signed_content(canonical_payload, F), key=args.signing_key):
             canonical_payload.pop(SIG_VERSION_KEY, None)
             canonical_payload.pop(PROVENANCE_KEY, None)
+            canonical_payload.pop(SIGNED_KEYS_KEY, None)
             print("[!] --sign: signing failed. No report written.", file=sys.stderr)
             sys.exit(4)
     # Evidence files are written before the report, so a report never names a

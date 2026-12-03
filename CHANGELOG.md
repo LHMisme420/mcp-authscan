@@ -17,6 +17,7 @@ aims to follow [Semantic Versioning](https://semver.org/).
 - `count_probes` reports `probes_declared` (every probe the set defines for the scan) and `probes_reached` (those with a PASS or FAIL verdict). Neither is inside `coverage()`: 1 of 15 reached with 14 EXCLUDED is still coverage 1.0, and the pair shows it.
 - Both are top-level report fields, printed as "reached X of Y declared" at the end of the Coverage line. `counts` keeps its existing keys.
 - verdict-v5 hashes both and refuses a report whose pair does not match its probe rows (description rows excluded, as in the counts). The v3 and v4 projections are unchanged.
+- **sig_version 6 signs the scan record.** Before 1.1.56, `counts`, `authorization`, `run_started_at`, `exit_code`/`exit_condition`, `fail_on` and `scope` were outside `report_hash` and outside the sig_version 4/5 signature: editing them left `verify` at INTACT + SIGNED BY (exit 0). Form 6 signs every top-level field present at signing time, named in a signed `signed_keys` list, and refuses to sign without `counts`, `run_started_at`, `exit_code`, `exit_condition`, `fail_on`, `completed` and `scope`. Every new signature is form 6, including deployment-acknowledgment and authentication-assurance runs (previously forms 5 and 4). The verifier reports a `scan_record` component. Fields added after signing (`client_registration`, `tools_digest`, `tool_call_probe`) stay unsigned, as before. Reports signed with forms 1-5 still verify; their scan record reads NOT VERIFIED.
 - Probe set: 2026.12.01.1.
 
 ## [1.1.55] - 2026-11-30
