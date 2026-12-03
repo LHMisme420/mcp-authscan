@@ -12,7 +12,10 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.1.57] - unreleased
+## [1.1.57] - 2026-12-03
+
+**Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
+- `mcp_authscan-1.1.57-py3-none-any.whl`: `70e301c252a5bb4296f9ec56931c1f5821b4e627404a3180a9a194204b77f269` (commit `0369c1f`, SOURCE_DATE_EPOCH 1796307295, Python 3.12)
 
 - **One wire identity.** Every request a scan sends carries `User-Agent: mcp-authscan/<installed version>` and every MCP `initialize` sends `clientInfo` with the installed version (`mcp_authscan/identity.py`). 1.1.56 sent `mcp-authscan/2.0.0` on MCP-session requests, no User-Agent (`Python-urllib`) on the CORS, management-route, resource, target and sibling-transport probes, and five different clientInfo versions. `tests/test_wire_identity.py` captures a full scan and holds every request to it. Probe set: 2026.12.03.1.
 
