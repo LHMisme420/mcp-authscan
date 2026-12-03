@@ -33,7 +33,7 @@ check release tags; do not tag private local history.
 3. Commit via a PR and merge to `main`.
    Then anchor the wheel: at that commit, build with
    `SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)` and `python -m build --no-isolation --wheel`
-   using build 1.6.1, setuptools 84.2.1 and wheel 0.48.0. Build twice and confirm both hashes
+   using **Python 3.12** (the version release.yml builds with; 3.13 yields a different wheel hash) and build 1.6.1, setuptools 84.2.1 and wheel 0.48.0. Build twice and confirm both hashes
    match. Add `X.Y.Z<TAB>sha256<TAB>epoch` to `release/anchors.tsv` and put the hash at the top of
    the CHANGELOG entry. `release.yml` refuses any tag without an anchor. Never upload a wheel by hand.
    Before tagging, run the full suite on the release commit (`python -m pytest -q`).
