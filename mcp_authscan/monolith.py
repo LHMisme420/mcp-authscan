@@ -988,21 +988,16 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
         }
 
         if qualified.classification == "BEARER_CHALLENGE_OBSERVED":
-            discovery_info["response_consistency"] = (
-                "REFUSAL_AND_INITIALIZATION_OBSERVED"
-            )
+            response_consistency = "REFUSAL_AND_INITIALIZATION_OBSERVED"
         elif qualified.initialization_observed:
-            discovery_info["response_consistency"] = (
-                "INITIALIZATION_OBSERVED_TWICE"
-            )
+            response_consistency = "INITIALIZATION_OBSERVED_TWICE"
         else:
-            discovery_info["response_consistency"] = (
-                "LATER_INITIALIZATION_OBSERVED"
-            )
+            response_consistency = "LATER_INITIALIZATION_OBSERVED"
+
+        discovery_info["response_consistency"] = response_consistency
 
         print(
-            "[*] COUNTERPROOF: "
-            + discovery_info["response_consistency"],
+            "[*] COUNTERPROOF: " + response_consistency,
             file=sys.stderr,
         )
 
