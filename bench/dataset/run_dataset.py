@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SCAN = ["mcp-authscan", "--json", "--contact", "dataset@example.invalid",
         "--authorized-by", "dataset runner", "--auth-basis", "own fixture, local loopback",
-        "--allow-private"]
+        "--allow-private", "--register-client"]  # loopback fixtures: DCR is off by default since 1.1.55
 
 
 def free_port():
