@@ -1,3 +1,4 @@
+from mcp_authscan.identity import USER_AGENT
 import http.client
 import json
 import urllib.parse
@@ -35,7 +36,7 @@ def altprobe(url, allowed=None):
             conn = http.client.HTTPSConnection(host, port, timeout=10)
         else:
             conn = http.client.HTTPConnection(host, port, timeout=10)
-        hdrs = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+        hdrs = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "User-Agent": USER_AGENT}
         try:
             conn.request("POST", sse, body=b"{}", headers=hdrs)
             resp = conn.getresponse()

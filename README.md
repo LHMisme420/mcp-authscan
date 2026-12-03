@@ -14,7 +14,7 @@ mcp-authscan asks whether an MCP endpoint requires a credential at all, then gra
 
 Same local fixture, two tools, both scanners run against it. Cisco AI Defense mcp-scanner with its yara analyzer flagged read_file HIGH and greet SAFE. mcp-authscan flagged the same tool, plus a resource pointing at file:///etc/passwd and an endpoint accepting calls with no credential.
 
-Current report contract: verdict-v4 schema version 3 (graded `report_hash` over the totals, findings and one row per probe: id, name, status, HTTP status, prerequisite met, limitation, severity) plus a separate `probe-evidence-v1` `evidence_hash` over one body digest per probe row; verdict-v3 reports still verify under verdict-v3, probe set 2026.12.01.1, calibration 2026.11.30.1. Every zero-auth finding carries severity_basis naming which grade applied. See [single-scan integrity and exact serialization](docs/report-hash-v3.md).
+Current report contract: verdict-v4 schema version 3 (graded `report_hash` over the totals, findings and one row per probe: id, name, status, HTTP status, prerequisite met, limitation, severity) plus a separate `probe-evidence-v1` `evidence_hash` over one body digest per probe row; verdict-v3 reports still verify under verdict-v3, probe set 2026.12.03.1, calibration 2026.11.30.1. Every zero-auth finding carries severity_basis naming which grade applied. See [single-scan integrity and exact serialization](docs/report-hash-v3.md).
 
 <!-- endpoint-studies:start -->
 Against the field: Study census (published 2026-11-06, the X post, the date the census was published, not the date the walk finished; two passes over the same hosts, one for discovery metadata and one for an initialize with no credential; walk and walk date not recorded): 16,047 endpoints; 5,993 answered 404 at the protected-resource well-known path; 5,045 published metadata; 501 challenge a credential; 447 do not; 23 of the 5,045 advertise an issuer that is not theirs (0.46%); 61.3% of the challenging servers publish metadata; 15.4% of the non-challenging ones do.
@@ -135,7 +135,7 @@ Findings from the official MCP reference servers were reported to the maintainer
 
 ## Versions
 
-Current source version 1.1.56 and probe set 2026.12.01.1 are versioned separately, so adding a probe never rewrites how a past report reads. A probe set stamp is `YYYY.MM.DD.N`, the date (America/New_York) the probe set changed plus a per-day counter; a test fails if the probe set changes and the stamp does not. Earlier date-only stamps and the four that were mis-dated are listed in CHANGELOG.md under "Probe set stamps".
+Current source version 1.1.57 and probe set 2026.12.03.1 are versioned separately, so adding a probe never rewrites how a past report reads. A probe set stamp is `YYYY.MM.DD.N`, the date (America/New_York) the probe set changed plus a per-day counter; a test fails if the probe set changes and the stamp does not. Earlier date-only stamps and the four that were mis-dated are listed in CHANGELOG.md under "Probe set stamps".
 
 ## Want your own MCP server reviewed?
 

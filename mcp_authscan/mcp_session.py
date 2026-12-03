@@ -1,3 +1,4 @@
+from mcp_authscan.identity import USER_AGENT, client_info
 import json
 from urllib.request import Request
 
@@ -38,7 +39,7 @@ def _post_jsonrpc(endpoint, payload, token, session_id=None, allow_private=None,
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
         "Authorization": "Bearer %s" % token,
-        "User-Agent": "mcp-authscan/%s" % OAUTH_PROBE_VERSION,
+        "User-Agent": USER_AGENT,
     }
     if not token:
         hdrs.pop("Authorization", None)
@@ -71,7 +72,7 @@ def open_session(endpoint, token, allow_private=None, allowed_hosts=None):
         "params": {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {},
-            "clientInfo": {"name": "mcp-authscan", "version": OAUTH_PROBE_VERSION},
+            "clientInfo": client_info(),
         },
     }
     try:

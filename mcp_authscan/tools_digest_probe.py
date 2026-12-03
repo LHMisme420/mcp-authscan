@@ -1,3 +1,4 @@
+from mcp_authscan.identity import USER_AGENT, client_info
 import json
 from urllib.request import Request
 
@@ -19,7 +20,7 @@ def _capture_tools_digest(endpoint, token, extra_headers=None, allow_private=Non
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
         "Authorization": "Bearer %s" % token,
-        "User-Agent": "mcp-authscan/%s" % OAUTH_PROBE_VERSION,
+        "User-Agent": USER_AGENT,
     }
     if not token:
         hdrs.pop("Authorization", None)

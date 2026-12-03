@@ -413,6 +413,19 @@
         "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
         "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40"
       }
+    },
+    "2026.12.03.1": {
+      "changed": "wire identity: every probe request sends User-Agent mcp-authscan/<installed version> and every MCP initialize sends clientInfo {name: mcp-authscan, version: <installed version>} (mcp_authscan/identity.py). Before: User-Agent mcp-authscan/2.0.0 on MCP-session requests, none (Python-urllib) on the CORS, management-route, resource, target and sibling-transport probes, and clientInfo versions 2.0.0, 1, 1.0, eqe-1 or the assurance version. No probe logic or verdict changed.",
+      "fingerprint": "5eb928baa9ecd216d0fbe72c6e2f94565a8f815b808a1b732005ccb347077601",
+      "components": {
+        "code": "10ce00b89d80d366332b7964255ca5ee07bc9eb119af108777046fd170678e83",
+        "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4",
+        "evidence_qualification": "e34fa4c909bffdaebf3bbd012277c0bc6abd8657c018fc62bbd926f3ca4ccb5f",
+        "live_assessment": "312024a27edd8ddce4d7124fdb02d8a7b062faedb83af1cef7f27d7edead3b8f",
+        "probe_order": "e5f2f9954681d0c9201e78b5225e30262b85f635f327c78eefa0b1dd07c0f736",
+        "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
+        "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40"
+      }
     }
   }
 }
