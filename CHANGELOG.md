@@ -12,6 +12,10 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.57] - unreleased
+
+- **One wire identity.** Every request a scan sends carries `User-Agent: mcp-authscan/<installed version>` and every MCP `initialize` sends `clientInfo` with the installed version (`mcp_authscan/identity.py`). 1.1.56 sent `mcp-authscan/2.0.0` on MCP-session requests, no User-Agent (`Python-urllib`) on the CORS, management-route, resource, target and sibling-transport probes, and five different clientInfo versions. `tests/test_wire_identity.py` captures a full scan and holds every request to it. Probe set: 2026.12.03.1.
+
 ## [1.1.56] - 2026-12-03
 
 **Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
@@ -489,6 +493,7 @@ Ships probe set `2026.11.16.1`, which no earlier release carried. Its recorded c
 
 ### Probe set stamps
 
+- 2026.12.03.1: wire identity: every probe request sends User-Agent mcp-authscan/<installed version> and every MCP initialize sends clientInfo {name: mcp-authscan, version: <installed version>} (mcp_authscan/identity.py). Before: User-Agent mcp-authscan/2.0.0 on MCP-session requests, none (Python-urllib) on the CORS, management-route, resource, target and sibling-transport probes, and clientInfo versions 2.0.0, 1, 1.0, eqe-1 or the assurance version. No probe logic or verdict changed.
 - 2026.12.01.1: management-route consistency probe (`management-route-consistency`, target probe): the same credential-less GET and OPTIONS to the MCP path and to /admin /health /config /debug /metrics /restart /connect /stop on the same origin. FAIL (INCONSISTENT) when the MCP path returns 401/403 and a management route returns 2xx or 405; PASS (CONSISTENT) when every management route refuses; EXCLUDED (UNVERIFIABLE, prerequisite unmet) when the MCP path is not gated; NOT_OBSERVED when a management route gives no response. Adds one in-scope target record; on the suite fixtures it is EXCLUDED, so coverage and every existing PASS/FAIL verdict are unchanged. 2026.11.30.3 ships in no release.
 - 2026.11.28.3: Description rows: the FLAGGED row name now carries the quoted substring (ASCII-escaped) after the offset, so report_hash (hash_scheme verdict-v4, row projection probe_id, name, status, http_status, prerequisite_met, limitation, severity) covers verdict, severity, offset and quoted substring. Not a hash-schema change. The verifier rejects a FLAGGED description row whose displayed offset or substring disagrees with its name. evidence_hash (probe-evidence-v1) is unchanged and does not cover status.
 - 2026.11.28.2: Description probe gaps closed (rules 2026.11.28.2): tag/bidi/soft-hyphen characters, mixed-script lookalike words, URL-safe base64, obfuscated and protocol-relative domains, integer IPs, phrase matching after NFKC/whitespace/hidden-char folding, title field, prompts and resources graded. Calibration unchanged.

@@ -1,4 +1,5 @@
 """Controlled, non-mutating MCP initialization authentication assurance."""
+from mcp_authscan.identity import USER_AGENT, client_info  # noqa: F401
 
 import json
 import hashlib
@@ -35,10 +36,7 @@ def _attempt(endpoint, token, context, allow_private=None,
         "params": {
             "protocolVersion": mcp_session.PROTOCOL_VERSION,
             "capabilities": {},
-            "clientInfo": {
-                "name": "mcp-authscan",
-                "version": ASSURANCE_VERSION,
-            },
+            "clientInfo": client_info(),
         },
     }
 

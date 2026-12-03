@@ -43,7 +43,7 @@ ENGINE = "mcp-authscan-verify/1"
 STAGES = ("catalog", "format", "integrity", "authenticity")
 
 # Immutable expected digests. Never derive either value from the loaded file.
-CATALOG_SHA256 = "84914f5de28ef8082124930066e806296300fad880013369d00f8c7863c6d939"
+CATALOG_SHA256 = "a3c87795ffa4c831ff801bf764ccb7d107b05a4c1b204be7575d3c1cb2cf2f7c"
 KEY_HISTORY_SHA256 = "d2b99e9713f749956dc087a8a19f08611b43f8e93de22dd1427a0898d62f54b7"
 
 NOT_CHECKED = "NOT CHECKED"

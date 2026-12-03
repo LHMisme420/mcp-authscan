@@ -1,6 +1,6 @@
 """OAuth Authorization Server Assessment - Nine security probes."""
-from importlib.metadata import version as _dist_version
-USER_AGENT = "mcp-authscan/" + _dist_version("mcp-authscan")
+from importlib.metadata import version as _dist_version  # noqa: F401  (kept for importers)
+from mcp_authscan.identity import USER_AGENT, client_info
 import json
 import os
 import re
@@ -2127,7 +2127,7 @@ def probe_token_audience(mcp_url, metadata=None, client=None):
 
     init = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                        "params": {"protocolVersion": "2025-06-18", "capabilities": {},
-                                  "clientInfo": {"name": "mcp-authscan", "version": "2.0.0"}}}).encode("utf-8")
+                                  "clientInfo": client_info()}}).encode("utf-8")
     pres = Request(mcp_url, method="POST", data=init)
     pres.add_header("Content-Type", "application/json")
     pres.add_header("Authorization", "Bearer " + token)

@@ -1,4 +1,5 @@
 """Resource endpoint probes for MCP servers."""
+from mcp_authscan.identity import USER_AGENT, client_info  # noqa: F401
 
 import json
 import requests
@@ -17,7 +18,7 @@ def _egress_guard_fetch(target_url: str, payload: dict, headers: dict | None = N
     from urllib.request import Request
     from mcp_authscan import oauth_probes_v2 as oauth
 
-    request_headers = {"Content-Type": "application/json"}
+    request_headers = {"Content-Type": "application/json", "User-Agent": USER_AGENT}
     request_headers.update(headers or {})
 
     req = Request(
@@ -73,10 +74,7 @@ def _qualified_initialize_probe(target_url, probe_id, require_bearer):
         "params": {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {},
-            "clientInfo": {
-                "name": "mcp-authscan",
-                "version": "eqe-1",
-            },
+            "clientInfo": client_info(),
         },
     }
 

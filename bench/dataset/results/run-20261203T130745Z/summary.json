@@ -1,0 +1,17 @@
+{
+  "schema": "mcp-authscan-dataset-run-v1",
+  "run": "20261203T130745Z",
+  "scanner_version": "1.1.56",
+  "repo_commit": "0f5d8f6819be8c97eb54f81052032ac409826f9d",
+  "repo_dirty": true,
+  "python": "3.13.18",
+  "cases": 6,
+  "rows": 108,
+  "labeled_rows": 48,
+  "labeled_hit": 48,
+  "labeled_miss": 0,
+  "negative_controls": 6,
+  "negative_controls_clean": 6,
+  "false_positive_rate": 0.0,
+  "cases_sha256": "60652798f45f0bb64b31a8bb5629a80bfeafc306e315cccf0220a0a37e479247"
+}

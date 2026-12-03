@@ -1,4 +1,5 @@
 """Capture a live MCP server surface, one JSON-RPC call at a time."""
+from mcp_authscan.identity import USER_AGENT, client_info
 import json
 from urllib.request import Request
 
@@ -12,7 +13,7 @@ def build_headers(token=None, session_id=None, extra_headers=None):
     hdrs = {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
-        "User-Agent": "mcp-authscan/%s" % OAUTH_PROBE_VERSION,
+        "User-Agent": USER_AGENT,
     }
     if token:
         hdrs["Authorization"] = "Bearer %s" % token
@@ -77,7 +78,7 @@ def capture_surface(endpoint, token=None, allow_private=None, allowed_hosts=None
     init_params = {
         "protocolVersion": PROTOCOL_VERSION,
         "capabilities": {},
-        "clientInfo": {"name": "mcp-authscan", "version": OAUTH_PROBE_VERSION},
+        "clientInfo": client_info(),
     }
     init_status = {}
     init, session_id, reason = call_method(endpoint, "initialize", init_params, token=token, allow_private=allow_private, allowed_hosts=allowed_hosts,

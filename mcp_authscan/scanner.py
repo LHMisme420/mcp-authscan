@@ -1,3 +1,4 @@
+from mcp_authscan.identity import USER_AGENT, client_info  # noqa: F401
 import json
 from dataclasses import dataclass
 from enum import Enum
@@ -149,7 +150,7 @@ class MCPScanner:
         payload = {
             "jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {"protocolVersion": "2025-06-18", "capabilities": {},
-                       "clientInfo": {"name": "mcp-authscan", "version": "1.0"}},
+                       "clientInfo": client_info()},
         }
         for endpoint in ("/mcp", "/message"):
             try:

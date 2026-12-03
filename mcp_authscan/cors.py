@@ -3,6 +3,7 @@
 Payload heuristics are conservative evidence, not proof that an API is public.
 Response values and cookie values are never included in reported details.
 """
+from mcp_authscan.identity import USER_AGENT, client_info  # noqa: F401
 import json
 import re
 from dataclasses import dataclass
@@ -291,7 +292,7 @@ def probe_cors_urllib(url, method="GET", timeout=5, opener=None):
     opener = opener or urlopen
 
     def fetch(origin):
-        request = Request(url, method=method, headers={"Origin": origin})
+        request = Request(url, method=method, headers={"Origin": origin, "User-Agent": USER_AGENT})
         if method == "POST":
             request.data = b'{"jsonrpc":"2.0","method":"tools/list","id":1}'
             request.add_header("Content-Type", "application/json")

@@ -9,6 +9,7 @@ Grade -> status (VALID_STATUSES in _common.py is closed, so the grade leads `det
   UNVERIFIABLE -> EXCLUDED      MCP path is not gated (unmet prerequisite, per record() in _common.py)
   UNVERIFIABLE -> NOT_OBSERVED  MCP path is gated, but a management route gave no response
 """
+from mcp_authscan.identity import USER_AGENT, client_info  # noqa: F401
 import hashlib
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request
@@ -33,7 +34,7 @@ def management_urls(target_url):
 
 def _send(url, method, allow_private, allowed_hosts):
     # No Authorization, no cookie, no Mcp-Session-Id: credential-less by construction.
-    req = Request(url, headers={"Accept": "application/json, text/event-stream"}, method=method)
+    req = Request(url, headers={"Accept": "application/json, text/event-stream", "User-Agent": USER_AGENT}, method=method)
     try:
         status, _headers, raw = _egress_guard(req, allow_private=allow_private, allowed_hosts=allowed_hosts)
     except Exception as e:  # refused egress or no response: recorded, never graded as a refusal

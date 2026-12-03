@@ -1,4 +1,5 @@
 """Target-level probes: properties testable on an MCP endpoint with no authorization server."""
+from mcp_authscan.identity import USER_AGENT, client_info  # noqa: F401
 
 import json
 
@@ -20,10 +21,10 @@ def _initialize_request(url):
         "params": {
             "protocolVersion": "2024-11-05",
             "capabilities": {},
-            "clientInfo": {"name": "mcp-authscan", "version": "1"},
+            "clientInfo": client_info(),
         },
     }
-    req = Request(url, data=json.dumps(payload).encode(), method="POST")
+    req = Request(url, data=json.dumps(payload).encode(), method="POST", headers={"User-Agent": USER_AGENT})
     req.add_header("Content-Type", "application/json")
     req.add_header("Accept", "application/json, text/event-stream")
     req.add_header("Origin", PROBE_ORIGIN)
