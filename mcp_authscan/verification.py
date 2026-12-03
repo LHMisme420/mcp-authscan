@@ -71,6 +71,10 @@ COVERS = {
     # reports operations NOT VERIFIED for a form-5 report that declares none.
     rv.SIG_VERSION_DEPLOYMENT: ("graded report", "evidence", "probes", "provenance",
                                 "content_observed.operations", "deployment_acknowledgment"),
+    # Form 6: form-5 content plus the scan record (every field present at signing:
+    # counts, authorization, run_started_at, exit fields, scope, ...).
+    rv.SIG_VERSION_RECORD: ("graded report", "evidence", "probes", "provenance",
+                            "content_observed.operations", "deployment_acknowledgment", "scan record"),
 }
 # Authenticity verdicts that fail the stage. NOT SIGNED and NOT CHECKED do not:
 # they mean authenticity was not established, not that it was contradicted.
@@ -233,11 +237,13 @@ def _coverage(verdict, sig_version):
 
     return covers, {
         "probe_statuses": component("probes", "only sig_version 3 or later covers probe statuses"),
-        "operations": component("content_observed.operations", "only sig_version 4 or 5 covers operations"),
+        "operations": component("content_observed.operations", "only sig_version 4, 5 or 6 covers operations"),
         "evidence": component("evidence", "sig_version 2 or later covers evidence"),
         "provenance": component("provenance", "sig_version 3 or later covers provenance"),
         "deployment_acknowledgment": component("deployment_acknowledgment",
-                                               "only sig_version 5 covers deployment_acknowledgment"),
+                                               "only sig_version 5 or 6 covers deployment_acknowledgment"),
+        "scan_record": component("scan record", "only sig_version 6 covers the scan record "
+                                 "(counts, authorization, run_started_at, exit fields)"),
     }
 
 
@@ -439,14 +445,14 @@ def verify(text, *, anchor="packaged", catalog_file=None, key_history_file=None)
     covers, components = _coverage(auth["verdict"], auth["sig_version"])
     auth["covers"] = list(covers)
     out["authenticity"] = auth
-    if auth["sig_version"] == rv.SIG_VERSION_DEPLOYMENT and components["operations"]["verdict"] == "VERIFIED":
+    if auth["sig_version"] in (rv.SIG_VERSION_DEPLOYMENT, rv.SIG_VERSION_RECORD) and components["operations"]["verdict"] == "VERIFIED":
         try:
             declared = rv.operations_binding(payload) is not None
         except ValueError:
             declared = False
         if not declared:
             components["operations"] = {"verdict": "NOT VERIFIED",
-                                        "reason": "This sig_version 5 report declares no content_observed.operations."}
+                                        "reason": "This sig_version %d report declares no content_observed.operations." % auth["sig_version"]}
     out.update(components)
     if not intact:
         out["failed_stage"] = "integrity"

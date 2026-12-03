@@ -308,8 +308,37 @@ SIG_VERSION_EVIDENCE = 2   # signed bytes: canonical {"sig_version": 2, "evidenc
 SIG_VERSION_PROVENANCE = 3
 SIG_VERSION_OPERATIONS = 4  # adds content_observed (with its operations list) to the form-3 bytes
 SIG_VERSION_DEPLOYMENT = 5  # form-4 bytes (operations optional) plus deployment_acknowledgment
+SIG_VERSION_RECORD = 6  # form-5 bytes (operations, acknowledgment optional) plus the scan record
 SIG_VERSIONS = (SIG_VERSION_GRADED, SIG_VERSION_EVIDENCE, SIG_VERSION_PROVENANCE, SIG_VERSION_OPERATIONS,
-                SIG_VERSION_DEPLOYMENT)
+                SIG_VERSION_DEPLOYMENT, SIG_VERSION_RECORD)
+SIGNED_KEYS_KEY = "signed_keys"
+# Fields outside report_hash that a reader acts on; form 6 refuses to sign without them.
+RECORD_REQUIRED = ("counts", "run_started_at", "exit_code", "exit_condition", "fail_on", "completed", "scope")
+RECORD_EXCLUDED = ("signature", SIG_VERSION_KEY, SIGNED_KEYS_KEY)
+
+
+def record_keys(payload):
+    """Every top-level key present at signing time, except the signature machinery."""
+    return sorted(k for k in payload if k not in RECORD_EXCLUDED)
+
+
+def record_binding(payload):
+    """The scan record a form-6 signature covers: every key named in signed_keys.
+
+    Keys added after signing (client_registration, tools_digest, tool_call_probe)
+    are not in signed_keys and are reported by the verifier as unsigned.
+    """
+    keys = payload.get(SIGNED_KEYS_KEY)
+    if (not isinstance(keys, list) or not all(isinstance(k, str) for k in keys)
+            or keys != sorted(set(keys)) or any(k in RECORD_EXCLUDED for k in keys)):
+        raise ValueError("signed_keys must be a sorted list of distinct field names")
+    missing = [k for k in RECORD_REQUIRED if k not in keys]
+    if missing:
+        raise ValueError("signed_keys: sig_version 6 requires " + ", ".join(missing))
+    absent = [k for k in keys if k not in payload]
+    if absent:
+        raise ValueError("signed_keys names fields not in the report: " + ", ".join(absent))
+    return {k: payload[k] for k in keys}
 CONTENT_KEY = "content_observed"
 DEPLOYMENT_KEY = "deployment_acknowledgment"
 OPERATIONS = ("initialize", "tools/list", "prompts/list", "resources/list")
@@ -360,10 +389,8 @@ def deployment_binding(payload):
 
 def sig_version_for(payload):
     """The sig_version a new signature over ``payload`` must declare."""
-    if DEPLOYMENT_KEY in payload:
-        return SIG_VERSION_DEPLOYMENT
     if PROVENANCE_KEY in payload:
-        return SIG_VERSION_OPERATIONS if operations_binding(payload) is not None else SIG_VERSION_PROVENANCE
+        return SIG_VERSION_RECORD
     return SIG_VERSION_EVIDENCE if EVIDENCE_KEY in payload else SIG_VERSION_GRADED
 
 
@@ -385,7 +412,7 @@ def signed_content(payload, findings):
         raise ValueError(f"sig_version: unknown value {version!r}")
     # COUNTERPROOF: qualification evidence must never sit
     # outside the authenticated signature envelope.
-    if version != SIG_VERSION_DEPLOYMENT and DEPLOYMENT_KEY in payload:
+    if version not in (SIG_VERSION_DEPLOYMENT, SIG_VERSION_RECORD) and DEPLOYMENT_KEY in payload:
         raise ValueError("sig_version: %d does not cover deployment_acknowledgment; it requires sig_version 5"
                          % version)
 
@@ -394,9 +421,10 @@ def signed_content(payload, findings):
         if version not in (
             SIG_VERSION_OPERATIONS,
             SIG_VERSION_DEPLOYMENT,
+            SIG_VERSION_RECORD,
         ):
             raise ValueError(
-                "evidence_qualification requires signature version 4 or 5"
+                "evidence_qualification requires signature version 4, 5 or 6"
             )
         if operations_binding(payload) is None:
             raise ValueError(
@@ -423,6 +451,14 @@ def signed_content(payload, findings):
     if version == SIG_VERSION_PROVENANCE:
         if ops is not None:
             raise ValueError("sig_version: 3 does not cover content_observed.operations; operations require sig_version 4")
+        return serialize(body)
+    if version == SIG_VERSION_RECORD:
+        # The record holds every pre-signing field, content_observed and the
+        # acknowledgment included, so nothing a reader acts on sits outside.
+        body[CONTENT_KEY] = ops
+        body[DEPLOYMENT_KEY] = deployment_binding(payload)
+        body[SIGNED_KEYS_KEY] = payload.get(SIGNED_KEYS_KEY)
+        body["record"] = record_binding(payload)
         return serialize(body)
     if version == SIG_VERSION_DEPLOYMENT:
         dap = deployment_binding(payload)

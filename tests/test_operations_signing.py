@@ -98,8 +98,8 @@ def test_v3_under_a_declared_scope_says_v4_is_required(tmp_path):
 
 
 def test_sig_version_for_picks_4_only_with_operations():
-    assert rv.sig_version_for(_report(ALL)) == 4
-    assert rv.sig_version_for(_report(None)) == 3
+    assert rv.sig_version_for(_report(ALL)) == 6  # form 6 (scan record) is the default for every new signature with provenance
+    assert rv.sig_version_for(_report(None)) == 6
 
 
 @pytest.mark.parametrize("ops,session", [
