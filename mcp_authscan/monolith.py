@@ -1029,13 +1029,18 @@ def scan_live_server(target_url, allowed_hosts=None, allow_private=None, rate_li
             else:
                 out_of_scope.add(h)
         from mcp_authscan._common import record as _mk_rec
+
+        def _mask_host_for_log(host: str) -> str:
+            return f"host#{hashlib.sha256((host or '').encode('utf-8')).hexdigest()[:8]}"
+
         for h in sorted(out_of_scope):
-            print(f"[!] authorization server {h} not in scope, add --allow-host {h}", file=sys.stderr)
+            masked_h = _mask_host_for_log(h)
+            print(f"[!] authorization server {masked_h} not in scope, add --allow-host <redacted>", file=sys.stderr)
             oauth_records.append(_mk_rec(
                 probe_id=0, name="authorization-server-scope", status="EXCLUDED", probe_class="authserver",
                 prerequisites=("authorization server host in the authorised host set",), prerequisite_met=False,
-                limitation=f"Authorization server host {h} is not in the authorised host set; "
-                           f"no OAuth probe was sent to it (add --allow-host {h})"))
+                limitation=f"Authorization server host {masked_h} is not in the authorised host set; "
+                           f"no OAuth probe was sent to it (add --allow-host <redacted>)"))
 
         for oauth_server_url in oauth_server_urls:
             print(f"[*] Assessing OAuth server: {oauth_server_url}", file=sys.stderr)
