@@ -42,7 +42,7 @@ jobs:
           fi
       - name: Attest the watch log
         if: steps.diff.outputs.new == 'true'
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: conformance/watch/log.jsonl
       - name: Propose the new records as a PR
