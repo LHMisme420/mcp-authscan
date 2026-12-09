@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VATA: three layers, one claim</title>
+<meta name="description" content="MCP AuthScan measures what the boundary did, MCP SIU reconstructs who was authorised, ASEF qualifies what the evidence establishes.">
+<style>
+:root{--ink:#111;--muted:#555;--line:#ddd;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:64px 24px 96px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 16px}
+h2{font-size:1.15rem;margin:44px 0 10px}
+p{margin:0 0 16px}
+.lede{font-size:1.1rem;color:var(--muted)}
+.num{color:var(--muted);font-variant-numeric:tabular-nums}
+ul{margin:0 0 16px;padding-left:20px}
+li{margin:0 0 8px}
+hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+.price{border-left:3px solid var(--ink);padding-left:16px}
+footer{margin-top:56px;color:var(--muted);font-size:.9rem}
+a{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>VATA: three layers, one claim</h1>
+<p class="lede">A reviewer does not ask whether your agent was secure. They ask three things in order: what the boundary actually enforced, who was authorised, and what the evidence you kept can establish. VATA answers them in that order, and each layer is checkable on its own.</p>
+<h2><span class="num">1.</span> MCP AuthScan: what the boundary did</h2>
+<p>It sends real HTTP requests to a running endpoint and grades a probe only when the response proves the property. Every report is signed over the graded content, so a second party re-running the same probe set on the same target gets MATCH, DIVERGENCE with the differing fields named, or NOT_REPRODUCIBLE. The claim is that the tool can be caught, never that it is right.</p>
+<h2><span class="num">2.</span> MCP SIU: who was authorised, against what was exercised</h2>
+<p>It builds a casefile from tool logs, canary tokens and authority receipts, then verifies it with Ed25519 signatures, deterministic hashes and bound claims. Ask for an anchor and, if it is missing or pending, the verdict is INCOMPLETE rather than VERIFIED. It fails closed on authority limits and monetary amounts, and emits contradictions instead of smoothing them over.</p>
+<h2><span class="num">3.</span> ASEF: what that evidence establishes</h2>
+<p>Seven claim types, each qualified separately: content integrity, signer verification, authority, execution attempt, enforcement observation, outcome observation, and checkpoint-bounded chain completeness.</p>
+<ul>
+<li>A signature does not establish accuracy.</li>
+<li>An execution receipt does not establish an external outcome.</li>
+<li>Chain continuity does not establish complete capture.</li>
+</ul>
+<hr>
+<h2>One worked example, end to end</h2>
+<p>A signed run against a public gateway fronting 8,069 tools returned a tools digest, a graded report hash and an evidence hash, with every exclusion named and its prerequisite stated. Run again days later on the same probe set, the second report recomputes and compares. That pair is the input to a casefile, and the casefile is what ASEF qualifies: which claims that evidence supports, and which it does not.</p>
+<h2>What it does not do</h2>
+<ul>
+<li>No dependency CVE or source review.</li>
+<li>The MCP resource endpoints sit outside the authorization-server probes.</li>
+<li>Imported artifacts do not yet map to all seven claim types.</li>
+<li>Absence of a finding is not proof of safety, and a report names what was not tested.</li>
+</ul>
+<div class="price">
+<h2>Get your own server reviewed</h2>
+<p>A single-server review is $1,750. A full assessment is $3,500 with one retest. I only scan servers I hold written permission to test.</p>
+<p><a href="/">mcpauth-scan.com</a></p>
+</div>
+<footer>Leroy H. Mason, independent MCP security research. AuthScan and SIU are MIT licensed.</footer>
+</main>
+</body>
+</html>
