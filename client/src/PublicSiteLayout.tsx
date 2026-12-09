@@ -24,6 +24,7 @@ export default function PublicSiteLayout({ children, className = '', footerNote 
         </Link>
         <nav className="public-site-nav" aria-label="Public site navigation">
           <Link href="/assessments">Assessments</Link>
+          <a href="/vata">VATA</a>
           <Link href="/sample-report">Sample report</Link>
           <Link href="/request-assessment">Request assessment</Link>
           <a href={pypiUrl} target="_blank" rel="noopener noreferrer">PyPI</a>
@@ -43,6 +44,7 @@ export default function PublicSiteLayout({ children, className = '', footerNote 
         </div>
         <nav className="public-footer-links" aria-label="Footer links">
           <Link href="/assessments">Assessments</Link>
+          <a href="/vata">VATA</a>
           <Link href="/sample-report">Sample report</Link>
           <Link href="/request-assessment">Request assessment</Link>
           <a href={pypiUrl} target="_blank" rel="noopener noreferrer">PyPI package</a>
