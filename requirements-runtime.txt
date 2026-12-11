@@ -7,7 +7,7 @@ httpx>=0.28.1,<1
 schedule>=1.2.2,<2
 requests==2.34.2
 certifi==2026.11.20
-idna==3.20
+idna==3.21
 pillow==13.0.0
 # Override the older setuptools bundled by the immutable Python toolchain.
 setuptools==84.2.1
