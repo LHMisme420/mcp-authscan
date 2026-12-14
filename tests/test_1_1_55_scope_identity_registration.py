@@ -65,7 +65,11 @@ def test_second_host_authorization_server_out_of_scope_is_one_named_exclusion():
             base + "/mcp", allowed_hosts={"127.0.0.1"}, allow_private=True)
     excluded = [r for r in records if r.status == "EXCLUDED" and r.probe_class == "authserver"]
     assert len(excluded) == 1, [(r.name, r.limitation) for r in excluded]
-    assert AS_HOST in excluded[0].limitation
+    import hashlib
+    masked = "host#" + hashlib.sha256(AS_HOST.encode()).hexdigest()[:8]
+    assert masked in excluded[0].limitation
+    assert AS_HOST not in excluded[0].limitation
+    assert "--allow-host <redacted>" in excluded[0].limitation
     assert not [r for r in records if AS_HOST in (getattr(r, "server", "") or "")]
     assert AS_HOST not in monolith.ALLOWED_HOSTS
 
@@ -117,7 +121,12 @@ def test_excluded_second_host_row_and_unchanged_set_regression_1_1_55():
     assert monolith.ALLOWED_HOSTS == before
     assert AS_HOST in (info or {}).get("discovered_hosts", [])          # recorded in discovery_info only
     rows = [r for r in records if r.status == "EXCLUDED" and r.name == "authorization-server-scope"]
-    assert len(rows) == 1 and AS_HOST in rows[0].limitation
+    import hashlib
+    masked = "host#" + hashlib.sha256(AS_HOST.encode()).hexdigest()[:8]
+    assert len(rows) == 1
+    assert masked in rows[0].limitation
+    assert AS_HOST not in rows[0].limitation
+    assert "--allow-host <redacted>" in rows[0].limitation
 
 
 def test_scan_never_writes_the_authorised_set(monkeypatch):

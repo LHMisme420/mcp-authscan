@@ -12,6 +12,33 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.58] - 2026-12-14
+
+### Added
+
+- Post-Compromise Authority Assurance (PCAA).
+- Offline deterministic assessment of supplied observations.
+- Ed25519 signed assessment envelopes and semantic verification.
+- Caller-declared boundary coverage validation.
+- Strict coverage and enforcement policy gates.
+- Standalone `mcp-authscan-pcaa` CLI.
+- Synthetic revocation, session, delegation, cross-resource
+  and credential rotation qualification fixtures.
+
+### Assurance boundaries
+
+- Observation authenticity is not independently assessed.
+- Declared coverage does not establish independent discovery.
+- Signature verification alone does not establish enforcement.
+- Standalone browser verification is not implemented.
+
+### Qualification
+
+- Pre-release regression: 1627 passed, 3 skipped,
+  114 subtests passed, exit 0.
+- Probe set 2026.12.14.1: Live assessment logging hardening: masked authorization server scope exclusions, redacted allow-host arguments and local response-consistency logging.
+- Documentation: `docs/PCAA.md`.
+
 ## [1.1.57] - 2026-12-03
 
 **Anchored wheel SHA-256 (release/anchors.tsv; CI refuses to publish any other):**
@@ -496,6 +523,7 @@ Ships probe set `2026.11.16.1`, which no earlier release carried. Its recorded c
 
 ### Probe set stamps
 
+- 2026.12.14.1: Live assessment logging hardening: masked authorization server scope exclusions, redacted allow-host arguments and local response-consistency logging.
 - 2026.12.03.1: wire identity: every probe request sends User-Agent mcp-authscan/<installed version> and every MCP initialize sends clientInfo {name: mcp-authscan, version: <installed version>} (mcp_authscan/identity.py). Before: User-Agent mcp-authscan/2.0.0 on MCP-session requests, none (Python-urllib) on the CORS, management-route, resource, target and sibling-transport probes, and clientInfo versions 2.0.0, 1, 1.0, eqe-1 or the assurance version. No probe logic or verdict changed.
 - 2026.12.01.1: management-route consistency probe (`management-route-consistency`, target probe): the same credential-less GET and OPTIONS to the MCP path and to /admin /health /config /debug /metrics /restart /connect /stop on the same origin. FAIL (INCONSISTENT) when the MCP path returns 401/403 and a management route returns 2xx or 405; PASS (CONSISTENT) when every management route refuses; EXCLUDED (UNVERIFIABLE, prerequisite unmet) when the MCP path is not gated; NOT_OBSERVED when a management route gives no response. Adds one in-scope target record; on the suite fixtures it is EXCLUDED, so coverage and every existing PASS/FAIL verdict are unchanged. 2026.11.30.3 ships in no release.
 - 2026.11.28.3: Description rows: the FLAGGED row name now carries the quoted substring (ASCII-escaped) after the offset, so report_hash (hash_scheme verdict-v4, row projection probe_id, name, status, http_status, prerequisite_met, limitation, severity) covers verdict, severity, offset and quoted substring. Not a hash-schema change. The verifier rejects a FLAGGED description row whose displayed offset or substring disagrees with its name. evidence_hash (probe-evidence-v1) is unchanged and does not cover status.

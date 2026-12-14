@@ -339,6 +339,7 @@ def record_binding(payload):
     if absent:
         raise ValueError("signed_keys names fields not in the report: " + ", ".join(absent))
     return {k: payload[k] for k in keys}
+PCAA_KEY = "post_compromise_authority"
 CONTENT_KEY = "content_observed"
 DEPLOYMENT_KEY = "deployment_acknowledgment"
 OPERATIONS = ("initialize", "tools/list", "prompts/list", "resources/list")
@@ -408,6 +409,17 @@ def signed_content(payload, findings):
     present. Raises ValueError for an unknown sig_version or a mismatch.
     """
     version = payload.get(SIG_VERSION_KEY, SIG_VERSION_GRADED)
+
+    if PCAA_KEY in payload:
+        if version != SIG_VERSION_RECORD:
+            raise ValueError("PCAA requires signature version 6")
+        keys = payload.get(SIGNED_KEYS_KEY)
+        if not isinstance(keys, list) or PCAA_KEY not in keys:
+            raise ValueError("PCAA requires signed record binding")
+        from mcp_authscan.pcaa import validate_assessment
+        validate_assessment(payload[PCAA_KEY])
+
+
     if isinstance(version, bool) or version not in SIG_VERSIONS:
         raise ValueError(f"sig_version: unknown value {version!r}")
     # COUNTERPROOF: qualification evidence must never sit
