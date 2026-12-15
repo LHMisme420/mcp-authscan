@@ -12,6 +12,22 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.59] - 2026-12-15
+
+### Supply-chain provenance restoration
+
+- Restore publication through GitHub Actions Trusted Publishing
+  with PEP 740 attestations.
+- No scanner functionality changes.
+- Version 1.1.58 was manually published without PyPI provenance.
+  Both published artifacts were subsequently verified against
+  their original SHA-256 release hashes.
+- Return to the existing reproducible wheel-only release policy.
+
+**Anchored wheel SHA-256:**
+- `mcp_authscan-1.1.59-py3-none-any.whl`: `b17595a248a9fcc9c29a7d34bdc9e8eff17619f94789d472c72732d393df8547`
+- SOURCE_DATE_EPOCH: `1797356025`
+
 ## [1.1.58] - 2026-12-14
 
 ### Added
