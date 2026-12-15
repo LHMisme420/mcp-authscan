@@ -12,6 +12,21 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.60] - 2026-12-15
+
+### Added
+- VPAT-1 explicitly opt-in adoption telemetry, disabled by default.
+- Pseudonymous installation identifiers and minimal event payloads.
+- Best-effort delivery with bounded caller wait.
+- Assessment completion and exit-code isolation.
+- Consent and privacy documentation in docs/VPAT.md.
+- 15 telemetry regression tests.
+
+### Qualification
+- Pre-version regression: 1642 passed, 3 skipped, 114 subtests passed.
+- Production collector ingestion and persistence smoke test passed.
+- No probe-set changes.
+
 ## [1.1.59] - 2026-12-15
 
 ### Supply-chain provenance restoration
