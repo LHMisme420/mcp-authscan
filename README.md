@@ -193,3 +193,13 @@ Policy keys the gate reads: `trusted-signers`, `required-probes`, `forbidden-fin
 
 
 - [Revocation-assurance gap for MCP handles](docs/REVOCATION-ASSURANCE-GAP.md) (draft)
+
+
+## Optional adoption telemetry
+
+MCP AuthScan telemetry is disabled by default.
+Users may explicitly opt in to pseudonymous assessment
+completion statistics. Scan targets, credentials, findings
+and reports are not included in telemetry payloads.
+
+See [VPAT-1 consent and privacy documentation](docs/VPAT.md).

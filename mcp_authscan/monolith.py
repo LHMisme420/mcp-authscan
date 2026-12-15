@@ -3844,6 +3844,14 @@ def main():
             print(f"{len(F)} finding(s).")
         print_verdict(F, counts, target_host, verdict_out if args.brief else None, halted=locals().get("halted", False))
 
+    try:
+        from mcp_authscan.telemetry import assessment_completed
+        assessment_completed(
+            halted=exit_code not in (0, 1) or locals().get("halted", False),
+            discovery_status=(locals().get("discovery_info") or {}).get("status"),
+        )
+    except Exception:
+        pass
     sys.exit(exit_code)
 
 
