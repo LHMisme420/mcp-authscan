@@ -305,25 +305,23 @@ class CorsPolicyTests(unittest.TestCase):
             self.assertEqual(len(scanner.checks), 4)
             self.assertTrue(all(check.passed and check.risk_level == RiskLevel.INFO for check in scanner.checks))
 
-    @unittest.skip("Endpoint CORS testing skipped by design when OAuth discovery succeeds; test needs OAuth discovery mock")
-    def test_live_cli_suppresses_public_cors_and_reports_sensitive_context(self):
-        path = Path(__file__).resolve().parents[1] / "mcp_authscan.py"
-        spec = importlib.util.spec_from_file_location("live_cli_cors_test", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        for body, credentials, expected, status in (
-            (PUBLIC, False, False, 200), (PRIVATE, True, True, 200),
-            (PRIVATE, True, False, 401), (PRIVATE, True, False, 403),
-        ):
-            with self.subTest(expected=expected), patch.object(module.socket, "create_connection"), \
-                    patch.object(module, "urlopen", side_effect=lambda *args, **kwargs: FakeResponse({
-                        "Access-Control-Allow-Origin": "*",
-                        "Access-Control-Allow-Credentials": str(credentials).lower(),
-                    }, body, status)), patch("sys.stderr", io.StringIO()):
-                result = module.scan_live_server("http://fixture.invalid")
-                findings = [f for f in result[0] if f["rule"] == "D2"]
-                self.assertEqual(bool(findings), expected)
-                self.assertTrue(all(f["severity"] == "MEDIUM" for f in findings))
+    def test_live_cli_discovery_does_not_emit_legacy_d2(self):
+        from tempfile import TemporaryDirectory
+        from tests.test_exit_after_final_findings import _scan
+
+        with TemporaryDirectory() as directory:
+            result = _scan(
+                "open_with_discovery",
+                "--json",
+                tmp_path=Path(directory)
+            )
+            report = json.loads(result.stdout)
+            self.assertGreater(report["counts"]["attempted"], 0)
+            self.assertEqual(report["exit_code"], result.returncode)
+            self.assertFalse(any(
+                finding.get("rule") == "D2"
+                for finding in report["findings"]
+            ))
 
 
 if __name__ == "__main__":

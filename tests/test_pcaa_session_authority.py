@@ -50,7 +50,7 @@ class AuthorityHandler(BaseHTTPRequestHandler):
             if token not in self.server.active:
                 return self.reply(401)
 
-            sid = "session-" + token
+            sid = "session-" + token + "-" + str(self.server.requests)
             self.server.sessions[sid] = token
 
             return self.reply(200, {

@@ -53,7 +53,7 @@ def collect_lab(endpoint, target, control, remediate):
                 token,
                 session_id=session,
                 allow_private=True,
-                allowed_hosts={"127.0.0.1"},
+                allowed_hosts={"127.0.0.1"}, follow_redirects=False,
             )
             digest = hashlib.sha256(raw).hexdigest()
 
@@ -91,7 +91,7 @@ def collect_lab(endpoint, target, control, remediate):
             endpoint,
             token,
             allow_private=True,
-            allowed_hosts={"127.0.0.1"},
+            allowed_hosts={"127.0.0.1"}, follow_redirects=False,
         )
 
     target_session = establish(target)

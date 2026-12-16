@@ -435,6 +435,31 @@
         "live_assessment": "27ae260edfcf034bbff41eb6f5956594c95cc26a66eddad5cec8d8713999dc13",
         "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4"
       }
+    },
+    "2026.12.16.1": {
+      "fingerprint": "ede600451ac44ceaa1e2ba6c7b024215c92bb4ff69e667542af82c383e636fa5",
+      "components": {
+        "probe_order": "e5f2f9954681d0c9201e78b5225e30262b85f635f327c78eefa0b1dd07c0f736",
+        "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
+        "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40",
+        "code": "10ce00b89d80d366332b7964255ca5ee07bc9eb119af108777046fd170678e83",
+        "evidence_qualification": "bfb092915809ef168d8d3035b43ebc2fbcaa610385cd0159f567357aaafce63e",
+        "live_assessment": "27ae260edfcf034bbff41eb6f5956594c95cc26a66eddad5cec8d8713999dc13",
+        "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4"
+      }
+    },
+    "2026.12.16.2": {
+      "changed": "PCAA lifecycle protocol header and live transport qualification",
+      "fingerprint": "2cd7962bead6cf640e079eb6cbb7e1f59ffb0e07973f8244c7fe4a12d139a6f3",
+      "components": {
+        "probe_order": "e5f2f9954681d0c9201e78b5225e30262b85f635f327c78eefa0b1dd07c0f736",
+        "probe_records": "12557e906cc0ddbb46b5315edfada57e37633ace95f0dbc44fc50b45704877c1",
+        "vocabulary": "d00019ce26a1ce2efdd8ccf1b2b27873193a55ba29bd852dd7f26277bf9d2a40",
+        "code": "10ce00b89d80d366332b7964255ca5ee07bc9eb119af108777046fd170678e83",
+        "evidence_qualification": "03338bc61102e7f7eb59ecf77c611acd35ef88920e11b94c1fccdac8e317c781",
+        "live_assessment": "27ae260edfcf034bbff41eb6f5956594c95cc26a66eddad5cec8d8713999dc13",
+        "description_rules": "b6b69bd1be32eabe8d2e370742659b31deec12011b1578a1959ebd0c06621be4"
+      }
     }
   },
   "withdrawn": {

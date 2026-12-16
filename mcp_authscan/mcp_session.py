@@ -34,19 +34,27 @@ def _parse_body(raw, ctype):
 
 
 def _post_jsonrpc(endpoint, payload, token, session_id=None, allow_private=None,
-                   allowed_hosts=None):
+                   allowed_hosts=None, follow_redirects=True, protocol_version=None):
     hdrs = {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
         "Authorization": "Bearer %s" % token,
         "User-Agent": USER_AGENT,
     }
+    if protocol_version is not None:
+        hdrs["MCP-Protocol-Version"] = protocol_version
     if not token:
         hdrs.pop("Authorization", None)
     if session_id:
         hdrs[SESSION_HEADER] = session_id
     req = Request(endpoint, data=json.dumps(payload).encode("utf-8"), headers=hdrs, method="POST")
-    return _egress_guard(req, allow_private=allow_private, allowed_hosts=allowed_hosts)
+    options = {
+        "allow_private": allow_private,
+        "allowed_hosts": allowed_hosts,
+    }
+    if not follow_redirects:
+        options["follow_redirects"] = False
+    return _egress_guard(req, **options)
 
 
 def _rpc_result(msg, request_id):
@@ -63,7 +71,8 @@ def _rpc_result(msg, request_id):
     return result if isinstance(result, dict) else None
 
 
-def open_session(endpoint, token, allow_private=None, allowed_hosts=None):
+def open_session(endpoint, token, allow_private=None, allowed_hosts=None,
+                 follow_redirects=True):
     """Initialize an MCP session and return what tools/list needs. Produces no verdict."""
     init = {
         "jsonrpc": "2.0",
@@ -76,7 +85,7 @@ def open_session(endpoint, token, allow_private=None, allowed_hosts=None):
         },
     }
     try:
-        status, headers, raw = _post_jsonrpc(endpoint, init, token, allow_private=allow_private, allowed_hosts=allowed_hosts)
+        status, headers, raw = _post_jsonrpc(endpoint, init, token, allow_private=allow_private, allowed_hosts=allowed_hosts, follow_redirects=follow_redirects,)
     except EgressRefusalError:
         raise
     except Exception as exc:
@@ -120,7 +129,7 @@ def open_session(endpoint, token, allow_private=None, allowed_hosts=None):
     note = {"jsonrpc": "2.0", "method": "notifications/initialized"}
     try:
         nstatus, _, _ = _post_jsonrpc(endpoint, note, token, session_id=session_id,
-                                      allow_private=allow_private, allowed_hosts=allowed_hosts)
+                                      allow_private=allow_private, allowed_hosts=allowed_hosts, follow_redirects=follow_redirects,)
     except EgressRefusalError:
         raise
     except Exception:

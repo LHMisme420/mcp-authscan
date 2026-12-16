@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-authscan"
-version = "1.1.60"  # single source of truth
+version = "1.1.61"  # single source of truth
 description = "MCP security assessment and deployment authorization with cryptographically signed evidence, authentication assurance, freshness enforcement, replay resistance, reproducible reports, and CI/CD policy gates."
 readme = "README.md"
 license = {text = "MIT"}
@@ -46,6 +46,7 @@ Changelog = "https://github.com/LHMisme420/mcp-authscan/blob/main/CHANGELOG.md"
 mcp-authscan = "mcp_authscan.cli_wrapper:main"
 mcp-authscan-gate = "mcp_authscan.strict_gate:main"
 mcp-authscan-pcaa = "mcp_authscan.pcaa_cli:main"
+mcp-authscan-pcaa-live = "mcp_authscan.pcaa_lifecycle_cli:main"
 
 [tool.setuptools]
 # This project root is the package itself; web imports keep their existing paths.

@@ -79,3 +79,38 @@ Final repository regression:
 - Exit code 0
 
 These results precede final package and publication qualification.
+
+## Controlled live lifecycle assessment
+
+The experimental `mcp-authscan-pcaa-live` command collects
+HTTP observations from an explicitly authorized loopback
+laboratory using distinct synthetic credentials.
+
+    mcp-authscan-pcaa-live collect \
+        http://127.0.0.1:8080/mcp \
+        --authorized-lab --sign --output lifecycle.json
+
+Remediation is performed by the laboratory operator.
+
+Verify signed lifecycle evidence:
+
+    mcp-authscan-pcaa-live verify lifecycle.json \
+        --public-key public.pem --require-enforcement
+
+The v2 lifecycle records 18 ordered observation phases.
+It distinguishes existing-session tools/list authorization
+from fresh-session initialization, initialized notification,
+and tools/list authorization. Fresh-session identifiers must
+be distinct from existing and independent sessions.
+Unqualified paths remain NOT_OBSERVED. Evidence files are
+created exclusively with owner-only permissions.
+
+Response digests and normalized observation predicates
+are cryptographically bound to the assessment. Verification
+recomputes classifications from those predicates, not from
+independently authenticated raw server responses.
+
+This experimental capability is restricted to controlled
+loopback environments. It does not establish production
+interoperability, IIS remediation, absence of persistence,
+or universal elimination of attacker access.
