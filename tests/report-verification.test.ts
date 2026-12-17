@@ -13,7 +13,7 @@ import { build } from 'esbuild';
 // Every verdict is decided by the Python engine (mcp_authscan.verification). These tests
 // check that the route forwards the engine's verdict unchanged and decides nothing itself.
 
-const CATALOG_SHA256 = 'a3c87795ffa4c831ff801bf764ccb7d107b05a4c1b204be7575d3c1cb2cf2f7c';
+const CATALOG_SHA256 = '9efb6aa5b25b8e2c9766b3b080acb21bc52bce804a6c9094c8fcbddc3745939c';
 
 // RFC 8032 test 1: public key and signature only. No private key is used.
 const vectorKey: PublishedKey = {
