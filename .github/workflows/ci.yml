@@ -75,7 +75,7 @@ jobs:
       - uses: actions/setup-python@v7 # v5
         with:
           python-version: "3.12"
-      - run: pip install flask requests
+      - run: pip install flask requests pytest -e ./mcp_authscan
       - name: Run CORS scanner tests (negative & positive control)
         run: python3 -m unittest tests.test_cors_policy -v
   unit-tests:
