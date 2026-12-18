@@ -16,7 +16,7 @@ dependencies = [
     "idna>=3.20,<4",
     "pillow>=13.0.0,<14",
     "reportlab>=5.1.0,<6",
-    "cryptography>=50.0.2,<51",
+    "cryptography>=50.0.2,<52",
 ]
 keywords = ["mcp", "model-context-protocol", "security", "scanner",
             "authentication", "authorization", "appsec", "devsecops", "sarif"]
@@ -34,7 +34,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-signing = ["cryptography>=50.0.2,<51"]
+signing = ["cryptography>=50.0.2,<52"]
 
 [project.urls]
 Homepage = "https://github.com/LHMisme420/mcp-authscan"
