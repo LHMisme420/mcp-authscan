@@ -1,7 +1,7 @@
 # Developer / CI tooling for the Python scanner package.
 # Install with: pip install -r requirements-dev.txt
 -r requirements-runtime.txt
-ruff==0.17.6
+ruff==0.17.7
 mypy==2.4.1
 coverage[toml]==7.18.0
 hypothesis>=6.170.33
