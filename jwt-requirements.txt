@@ -1,5 +1,5 @@
 PyJWT==2.15.1
-cryptography==50.0.2
+cryptography==51.0.1
 requests==2.34.2
 certifi==2026.11.20
 idna==3.21

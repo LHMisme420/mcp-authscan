@@ -15,7 +15,7 @@ aiohttp
 anthropic
 authlib>=1.9.11,<2.0.0
 # Ed25519 report signatures are verified by the Python engine (mcp_authscan.verification).
-cryptography>=50.0.2,<51
+cryptography>=50.0.2,<52
 redis
 reportlab>=5.1.0,<6
 werkzeug
