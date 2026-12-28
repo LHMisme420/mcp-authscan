@@ -33,6 +33,19 @@ coverage report                           # must stay >= 80%
 All four scanner suites are loopback-only and need no network access. The
 web-app (flask/TS) suites are run separately.
 
+Before pushing to the public repository, also check tracked files for the guarded
+client domain:
+
+```bash
+python3 tools/check_client_hosts.py              # tracked files in the working tree
+python3 tools/check_client_hosts.py --commit HEAD  # the tree of a commit
+```
+
+It prints `host<TAB>file:line` for each hit and never the line text. Exit 0 means
+clean, 1 means a hit, and 2 means an error. Replace any hit with an RFC 2606
+placeholder such as `client.example.com`. Docs, examples, fixtures and tests must
+use placeholder hosts, never a real client host.
+
 ## Conventions
 
 - Keep detections **evidence-based** and non-exploitative: a check should prove
