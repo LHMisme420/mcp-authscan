@@ -33,8 +33,16 @@ coverage report                           # must stay >= 80%
 All four scanner suites are loopback-only and need no network access. The
 web-app (flask/TS) suites are run separately.
 
-Before pushing to the public repository, also check tracked files for the guarded
-client domain:
+Before pushing to the public repository, the pre-push hook `hooks/pre-push`
+checks every commit the push would add for hosts under the guarded client domain
+and blocks the push on a hit or an error. Git does not use a tracked hooks
+directory by default, so enable it once per clone:
+
+```bash
+git config core.hooksPath hooks
+```
+
+The same check can be run by hand:
 
 ```bash
 python3 tools/check_client_hosts.py              # tracked files in the working tree
