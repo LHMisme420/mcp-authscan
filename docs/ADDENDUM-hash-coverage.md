@@ -23,7 +23,7 @@ A hash is comparable within one scheme only. A report issued before this change 
 ## Reports issued under the earlier scheme
 
 - app.twigl.it/mcp, report hash ba2d40ce, tool 1.1.8 (b303861)
-- p23ta8.fsmcp.com, report hash b35df9bb, tool 1.1.8 (bcb4d5a), exit contract 2026.10.31.1, probe set 2026.10.31.4
+- client.example.com, report hash b35df9bb, tool 1.1.8 (bcb4d5a), exit contract 2026.10.31.1, probe set 2026.10.31.4
 
 ## Not affected by this change
 
