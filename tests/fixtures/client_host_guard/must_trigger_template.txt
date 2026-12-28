@@ -1,4 +1,4 @@
-# must-trigger fixture template: the test replaces {{FORBIDDEN_LABEL}} at run time with the guarded label,
+# must-trigger fixture template: the test fills the marker named in the test at run time with the guarded label,
 # so the guarded client domain is never committed. Each non-comment line must be reported.
 - {{FORBIDDEN_LABEL}}.example.com
 https://a1b2c3.{{FORBIDDEN_LABEL}}.example.com/mcp
