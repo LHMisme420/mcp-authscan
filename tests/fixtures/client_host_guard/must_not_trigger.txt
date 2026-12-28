@@ -1,0 +1,10 @@
+# must-not-trigger fixture: RFC 2606 placeholders and non-host dotted names only
+mcp.example.com
+https://client.example.org/mcp
+scanner.example.net
+service.test
+placeholder.invalid
+localhost
+127.0.0.1
+args.target
+README.md
