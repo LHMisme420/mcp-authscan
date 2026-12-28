@@ -1,0 +1,31 @@
+#!/bin/sh
+# Pre-push guard: block the push if any commit being pushed names a host under the
+# guarded client domain in its tracked files (tools/check_client_hosts.py).
+# Install once per clone:  git config core.hooksPath hooks
+# Every commit that the push would add to the remote is scanned, not only the tip,
+# so a host added in one commit and removed in a later one is still caught.
+# Hits are printed as host<TAB>file:line; the line text is never printed.
+# Fails closed: a missing checker, a missing python3, or any checker error blocks the push.
+# Limits: `git push --no-verify` skips this hook, and a fresh clone does not run it until the
+# install command above has been run there.
+remote="$1"
+top=$(git rev-parse --show-toplevel) || { echo "pre-push: not in a git work tree; push blocked" >&2; exit 1; }
+guard="$top/tools/check_client_hosts.py"
+[ -f "$guard" ] || { echo "pre-push: tools/check_client_hosts.py missing; push blocked" >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo "pre-push: python3 missing; push blocked" >&2; exit 1; }
+commits=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -z "$local_sha" ] && continue
+    case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # branch deletion: nothing to scan
+    new=$(git rev-list "$local_sha" --not --remotes="$remote") || { echo "pre-push: rev-list failed; push blocked" >&2; exit 1; }
+    for c in $local_sha $new; do commits="$commits --commit $c"; done
+done
+[ -z "$commits" ] && exit 0
+# shellcheck disable=SC2086
+python3 "$guard" --repo "$top" $commits </dev/null
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    echo "pre-push: check_client_hosts exited $rc; push blocked (hits above are host<TAB>file:line)" >&2
+    exit 1
+fi
+exit 0
