@@ -1,7 +1,7 @@
 # must-not-trigger fixture: RFC 2606 placeholders and non-host dotted names only
 mcp.example.com
 https://client.example.org/mcp
-scanner.example.net
+scanner.example.org
 service.test
 placeholder.invalid
 localhost
