@@ -1,0 +1,7 @@
+# must-trigger fixture template for hooks/pre-push: the test fills the marker named in the test
+# at run time with the guarded label, so the guarded client domain is never committed.
+# Each non-comment line names a host under the guarded client domain.
+- {{FORBIDDEN_LABEL}}.example.com
+https://a1b2c3.{{FORBIDDEN_LABEL}}.example.com/mcp
+HOST=Q9.{{FORBIDDEN_LABEL}}.example.com
+upper case: Z7.{{FORBIDDEN_LABEL_UPPER}}.example.com

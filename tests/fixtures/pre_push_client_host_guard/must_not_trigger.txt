@@ -1,0 +1,10 @@
+# must-not-trigger fixture for hooks/pre-push: RFC 2606 placeholders and non-host dotted names only
+mcp.example.com
+https://client.example.org/mcp
+scanner.example.org
+service.test
+placeholder.invalid
+localhost
+127.0.0.1
+args.target
+README.md
