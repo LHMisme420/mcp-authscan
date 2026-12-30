@@ -12,6 +12,18 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.62] - 2026-12-30
+
+### Added
+- Static rule `A11` detecting MCP servers that default to listening on all network interfaces (`0.0.0.0` / `::`) without required authentication, with synthetic fixtures and OWASP MCP07 coverage documentation (#156).
+- Client-host guard and pre-push hook (#153, #154) and VATA Sentinel PR security check workflow (#152).
+
+### Verification
+- Reproducible wheel `mcp_authscan-1.1.62-py3-none-any.whl` sha256 `ac5273ef766fed2772be4c20c7267a8821a334b74ca98c02adb7841e17f76538` (epoch `1798635439`), 1721 passed, 3 skipped, 114 subtests passed.
+
+### Security
+- Documented and scoped `pip-audit` ignore for `CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`, Pillow <13.1.0 `ImageMath` `DIV_I`/`MOD_I`) until Pillow 13.1.0 is published on PyPI; neither `mcp-authscan` nor `reportlab` invokes `PIL.ImageMath`.
+
 ## [1.1.60] - 2026-12-15
 
 ### Added
