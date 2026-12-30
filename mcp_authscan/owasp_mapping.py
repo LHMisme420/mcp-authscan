@@ -56,6 +56,7 @@ RULE_CATEGORY = {
     "A6": "MCP07",   # authz gated on one method or path
     "A7": "MCP02",   # unscoped data access where a tenant-scoped sibling exists
     "A10": "MCP07",  # network server with auth None by default
+    "A11": "MCP07",  # all-interfaces listen default with no required credential
     "B1": "MCP07",   # PKCE not validated, downgradeable or disabled
     "B2": "MCP07",   # authorization code not invalidated after redemption
     "B3": "MCP01",   # long TTL near authorization-code context

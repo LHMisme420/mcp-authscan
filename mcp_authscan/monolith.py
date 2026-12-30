@@ -1859,6 +1859,9 @@ RULE_META = {
     "A10": {"name": "FastMCPAuthNoneByDefault",
             "desc": "FastMCP server on a network transport (http/sse/0.0.0.0) with auth=None or an auth var that defaults to None unless an opt-in flag is set - unauthenticated by default.",
             "sev": 7.5, "cwe": ["CWE-306", "CWE-1188"]},
+    "A11": {"name": "NetworkListenNoRequiredAuth",
+            "desc": "Server defaults to listening on all interfaces (0.0.0.0, :: or a Node listen call with no host) while authentication is absent or only applied when a caller or env var opts in, including a bearer middleware in another file that passes requests through when no token is configured.",
+            "sev": 7.5, "cwe": ["CWE-306", "CWE-1188"]},
     "C1": {"name": "MCPClientMissingIssuerBinding",
            "desc": "M2M MCP OAuth client provider built without issuer/expectedIssuer; pre-provisioned credentials follow whatever AS the MCP server advertises.",
            "sev": 7.5, "cwe": ["CWE-346", "CWE-290"]},
@@ -2223,6 +2226,75 @@ def rule_fastmcp_auth_default(path, text, F):
         "VATA:mcp-pinot GHSA-73cv auth-disabled-by-default", "MEDIUM")
 
 
+# ---- Rule A11: server defaults to all interfaces with no required credential ----
+# Public advisories: a listen default of '::' / 0.0.0.0 (or a Node listen() call with no
+# host, which binds every interface) while authentication is absent or only applied when
+# the caller or an env var opts in. A10 covers the FastMCP auth=None shape; A11 covers
+# plain HTTP/SSE/streamable servers and a fail-open bearer middleware kept in another file.
+A11_LISTEN = re.compile(r"\.listen\s*\(|\buvicorn\.run\s*\(|\buvicorn\.Config\s*\(")
+A11_ALL_DEFAULT = re.compile(
+    r"(?:\|\||\bor\b)\s*['\"](?:0\.0\.0\.0|::)['\"]"
+    r"|\bdefault_?[Hh]ost\s*[:=]\s*['\"](?:0\.0\.0\.0|::)['\"]"
+    r"|\bDEFAULT_LISTEN\s*=\s*['\"]https?://(?:0\.0\.0\.0|\[::\])"
+)
+A11_NO_HOST = re.compile(
+    r"\.listen\(\s*(?!0\s*,)[^,()\n]+\s*,\s*(?:async\s+)?(?:function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)"
+)
+A11_INBOUND_AUTH = re.compile(
+    r"req\.headers\.authorization|request\.headers\.get\(\s*['\"](?i:authorization)"
+    r"|req\.get\(\s*['\"](?i:authorization)|WWW-Authenticate|requireBearerAuth"
+    r"|headers\.get\(\s*['\"](?i:authorization)",
+)
+A11_OPTIONAL_MW = re.compile(r"if\s*\(\s*middlewares\s*\)")
+A11_FAILOPEN_PY = re.compile(
+    r"if\s+(\w+)\s+is\s+None\s*:\s*\n\s*return\s+await\s+call_next\s*\("
+)
+A11_FAILOPEN_JS = re.compile(
+    r"if\s*\(\s*!\s*(?:process\.env\.)?\w*(?:TOKEN|AUTH)\w*\s*\)\s*\{?\s*(?:return\s+)?next\s*\("
+)
+
+
+def _a11_fail_open(text):
+    return bool(A11_OPTIONAL_MW.search(text) or A11_FAILOPEN_PY.search(text) or A11_FAILOPEN_JS.search(text))
+
+
+def _a11_all_interfaces(text):
+    if not A11_LISTEN.search(text) and "DEFAULT_LISTEN" not in text and "uvicorn" not in text:
+        return None
+    m = A11_ALL_DEFAULT.search(text)
+    if m:
+        return m
+    if ".listen" in text:
+        return A11_NO_HOST.search(text)
+    return None
+
+
+REPO_ALL_IFACE = False  # set by scan(): some scanned file defaults a listener to all interfaces
+
+
+def rule_network_listen_no_auth(path, text, F):
+    hit = _a11_all_interfaces(text)
+    if hit is not None:
+        if _a11_fail_open(text) or not A11_INBOUND_AUTH.search(text):
+            # A10 already reports the FastMCP auth=None shape in the same file.
+            if not (A10_FASTMCP.search(text) and A10_NET.search(text) and A10_AUTH_NONE.search(text)):
+                add(F, "A11", "HIGH",
+                    "Server defaults to listening on all interfaces with no required credential",
+                    path, text, hit.start(),
+                    "listener defaults to all interfaces (0.0.0.0, :: or a listen call with no host) "
+                    "and authentication is absent or only applied when opted in",
+                    "VATA:network listen without required auth", "MEDIUM")
+        return
+    if REPO_ALL_IFACE and A11_FAILOPEN_PY.search(text) and A11_INBOUND_AUTH.search(text):
+        m = A11_FAILOPEN_PY.search(text)
+        add(F, "A11", "HIGH",
+            "Bearer check is skipped when no token is configured; a listener defaults to all interfaces",
+            path, text, m.start(),
+            "auth middleware passes the request through when the configured token is None, and another "
+            "file in this repository defaults a listener to all interfaces",
+            "VATA:network listen without required auth", "MEDIUM")
+
+
 DEP_NAMES = {"requirements.txt", "requirements-dev.txt", "pyproject.toml", "setup.cfg", "Pipfile", "package.json", "uv.lock", "package-lock.json", "poetry.lock"}
 
 def _ver_tuple(s):
@@ -2520,7 +2592,8 @@ RULES = [rule_oauth_authorize, rule_default_creds, rule_middleware_authz,
          rule_client_issuer_binding,
          rule_pkce_not_enforced, rule_authcode_replay,
          rule_cross_tenant_list, rule_fastmcp_auth_default, rule_mcp_sdk_version,
-         rule_session_leak, rule_secrets_in_logs, rule_tool_output_injection]
+         rule_session_leak, rule_secrets_in_logs, rule_tool_output_injection,
+         rule_network_listen_no_auth]
 
 def scan(root, include_tests, exclude=()):
     global SCOPED_REPOS, SCANNED_FILES
@@ -2547,6 +2620,8 @@ def scan(root, include_tests, exclude=()):
         except Exception:
             continue
     SCANNED_FILES = sorted({str(path) for path, _ in docs})
+    global REPO_ALL_IFACE
+    REPO_ALL_IFACE = any(_a11_all_interfaces(text) is not None for _, text in docs)
     SCOPED_REPOS = set()
     for _, text in docs:
         for m in A7_SCOPED_CALL.finditer(text):
