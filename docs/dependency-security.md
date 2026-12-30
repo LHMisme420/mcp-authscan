@@ -13,6 +13,12 @@
   used consistently by the web and scanner PDF paths.
   The app and JWT manifests pin the reviewed versions exactly; the distributable
   scanner keeps compatible ranges with the same patched minimum versions.
+- Temporary scoped `pip-audit` ignore for `CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`):
+  Pillow <13.1.0 has an integer overflow in `PIL.ImageMath` `DIV_I`/`MOD_I`
+  (`src/_imagingmath.c`) on mode-`I` images. Pillow 13.1.0 is not yet published
+  on PyPI (latest is 13.0.0), and neither `mcp-authscan` nor `reportlab`
+  imports or calls `PIL.ImageMath`. Remove `--ignore-vuln CVE-2026-137940` from
+  `.github/workflows/ci.yml` and bump the Pillow pin as soon as 13.1.0 ships.
 - Python 3.11 is now the minimum supported interpreter: older Pillow versions
   still have listed advisories, and patched Pillow 13 requires Python 3.11.
   The deployed interpreter remains 3.11; this does not replace the runtime.
