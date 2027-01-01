@@ -57,4 +57,4 @@ package-dir = {mcp_authscan = "mcp_authscan"}
 files = ["mcp_authscan"]
 
 [tool.setuptools.package-data]
-mcp_authscan = ["policy-default.json", "keys-default.json", "probe_set_catalog.json", "key_history.json", "description_rules.json", "description_phrases.json"]
+mcp_authscan = ["policy-default.json", "keys-default.json", "probe_set_catalog.json", "key_history.json", "description_rules.json", "description_phrases.json", "privileged_tool_rules.json"]
