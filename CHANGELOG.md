@@ -12,6 +12,9 @@ aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Opt-in privileged-tool gate probe (`--probe-privileged-tools`, probe 2027.01.01.1): with `MCPAUTHSCAN_TOKEN`, lists tools and sends one `tools/call` to the first privileged-looking tool. FAIL `PRIVILEGED_TOOL_UNCONSTRAINED` when that call succeeds with no second authorization gate; PASS `PRIVILEGED_TOOL_GATED` when scope, permission, approval, or a per-tool check refuses it; INCONCLUSIVE when the token, list, or classification is insufficient. Default scans and `PROBE_SET_VERSION` are unchanged. Contract: [docs/privileged-tool-gate.md](docs/privileged-tool-gate.md).
+
 ## [1.1.62] - 2026-12-30
 
 ### Added

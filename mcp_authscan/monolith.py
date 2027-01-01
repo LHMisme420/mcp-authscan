@@ -2799,6 +2799,16 @@ def main():
                          "version, ping, health, search, describe, info) and none of write, delete, remove, "
                          "update, create, set, drop, exec, run, send, post, admin, revoke. A refused call "
                          "replaces the zero-auth finding with 'handshake open, tool call refused'. Off by default")
+    ap.add_argument("--probe-privileged-tools", action=argparse.BooleanOptionalAction, default=False,
+                    help="with MCPAUTHSCAN_TOKEN, list tools and send one tools/call to the first "
+                         "privileged-looking tool (delete, payment, transfer, charge, refund, drop, "
+                         "truncate, destroy, revoke, and the rest of privileged_tool_rules.json). "
+                         "FAIL PRIVILEGED_TOOL_UNCONSTRAINED when that call succeeds with no second "
+                         "gate. Off by default; sends tools/call; authorized lab targets only")
+    ap.add_argument("--privileged-allow", action="append", default=[], metavar="NAME",
+                    help="tool name that must not be classified privileged (repeatable)")
+    ap.add_argument("--privileged-deny", action="append", default=[], metavar="NAME",
+                    help="tool name that must be classified privileged (repeatable)")
 
     ap.add_argument("--brief", action="store_true",
                     help="text output only: print just the final VERDICT line. The scan runs exactly as without it")
@@ -2919,9 +2929,13 @@ def main():
     probes_not_implemented = 0
     discovery_info = None
     tool_call_probe = None  # set only with --probe-tools
+    privileged_tool_probe = None  # set only with --probe-privileged-tools
     if getattr(args, "probe_tools", False) and not getattr(args, "allow_host", []):
         tool_call_probe = tool_call_not_attempted(args.target, "no --allow-host given, so no tool call was attempted")
         print("[*] Tool-call probe SKIPPED: %s" % tool_call_probe["reason"], file=sys.stderr)
+    if getattr(args, "probe_privileged_tools", False) and not getattr(args, "allow_host", []):
+        print("[*] Privileged-tool probe SKIPPED: no --allow-host given, so no tools/call was attempted",
+              file=sys.stderr)
     repo_url = None
     branch = None
     commit_sha_long = None
@@ -3053,6 +3067,26 @@ def main():
                 if _r.get("status") == "FLAGGED":
                     _r["owasp"] = tag(_r["test_id"])  # not in the hashed row projection
             args.content_observed = {k: cobs[k] for k in ("version", "credential_context", "session_established", "operations", "inspected", "reasons") if k in cobs}
+
+            if getattr(args, "probe_privileged_tools", False) and getattr(args, "allow_host", []):
+                from mcp_authscan import privileged_tool_probe as _ptp
+                try:
+                    _prec = _ptp.probe_privileged_tools(
+                        args.target,
+                        token=os.environ.get("MCPAUTHSCAN_TOKEN") or None,
+                        allow_private=args.allow_private,
+                        allowed_hosts=sorted(ALLOWED_HOSTS),
+                        allowlist=list(getattr(args, "privileged_allow", None) or []) or None,
+                        denylist=list(getattr(args, "privileged_deny", None) or []) or None,
+                    )
+                except EgressRefusalError as e:
+                    print("[!] %s" % e, file=sys.stderr)
+                    sys.exit(6)
+                privileged_tool_probe = _ptp.report_dict(_prec)
+                print("[*] Privileged-tool probe: %s" % (_prec.detail or _prec.status), file=sys.stderr)
+                _finding = _ptp.finding_from_record(_prec, args.target)
+                if _finding:
+                    F.append(_finding)
 
             if getattr(args, "authentication_assurance", False):
                 from mcp_authscan import authentication_assurance
@@ -3742,6 +3776,9 @@ def main():
     if tool_call_probe is not None and getattr(args, "probe_tools", False):
         # Added after hashing, like tools_digest; present only with --probe-tools.
         canonical_payload["tool_call_probe"] = tool_call_probe
+    if privileged_tool_probe is not None and getattr(args, "probe_privileged_tools", False):
+        # Added after hashing, like tool_call_probe; present only with --probe-privileged-tools.
+        canonical_payload["privileged_tool_probe"] = privileged_tool_probe
 
     if args.html:
         html_file = generate_html_report(F, args.target, args.output or "mcp-authscan-report.html", canonical_payload)
@@ -3803,6 +3840,20 @@ def main():
                 report_lines.append("Skipped: %s (%s)" % (tool_call_probe.get("reason"), tool_call_probe.get("outcome")))
             if tool_call_probe.get("observation"):
                 report_lines.append("Observation: %s" % tool_call_probe["observation"])
+            report_lines.append("-" * 80)
+            report_lines.append("")
+
+        if privileged_tool_probe is not None:
+            report_lines.append("PRIVILEGED TOOL GATE")
+            report_lines.append("-" * 80)
+            report_lines.append("Verdict: %s" % (privileged_tool_probe.get("grade") or privileged_tool_probe.get("status")))
+            report_lines.append("Status: %s" % privileged_tool_probe.get("status"))
+            if privileged_tool_probe.get("tool"):
+                report_lines.append("Tool: %s" % privileged_tool_probe.get("tool"))
+            if privileged_tool_probe.get("detail"):
+                report_lines.append("Detail: %s" % privileged_tool_probe.get("detail"))
+            if privileged_tool_probe.get("limitation"):
+                report_lines.append("Limitation: %s" % privileged_tool_probe.get("limitation"))
             report_lines.append("-" * 80)
             report_lines.append("")
 

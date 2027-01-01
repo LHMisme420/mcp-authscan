@@ -79,6 +79,17 @@ mcp-authscan https://api.example.com/mcp \
   --contact "you@example.com"
 ```
 
+Privileged-tool gate (opt-in; sends one `tools/call`):
+
+```bash
+MCPAUTHSCAN_TOKEN=... mcp-authscan https://api.example.com/mcp \
+  --authorized-by "Your Name" \
+  --auth-basis "written consent" \
+  --contact "you@example.com" \
+  --allow-host api.example.com \
+  --probe-privileged-tools
+```
+
 ## What a probe reports
 
 Every probe returns one record: status, HTTP status, the response headers captured, the body sha256, whether its prerequisite was met, and its declared limitation. A FAIL cannot be constructed without a severity and the endpoint it was observed on. EXCLUDED requires prerequisite_met: false plus a named prerequisite.
@@ -120,6 +131,7 @@ The negative control is run locally against the fixture on port 9002. It is not 
 - Source mode does not detect a hardcoded token whose value contains whitespace, such as `"Bearer <token>"` or `"Token <token>"`. The hardcoded-credential rule deliberately skips values with whitespace so error strings are not flagged. A literal like `api_key = "<token>"` is detected.
 - Source mode does not detect wildcard CORS with credentials allowed (`Access-Control-Allow-Origin: *` together with `Access-Control-Allow-Credentials: true`) set in code. Only the live token-cors probe tests CORS, against a running endpoint.
 - Without `--acquire-token`, a server that properly requires client authentication at its token endpoint reports token-cors NOT_OBSERVED. The plain token-cors probe sends no client credentials, such a server answers 401 invalid_client, and only a 2xx token response can reach a verdict. A full token-cors verdict on such a server needs an attended `--acquire-token` run (PROBE_CONTRACT.md [4]). The converse also holds: a token-cors FAIL from a plain run means the server returned a 2xx token response to a request that carried no client authentication.
+- `--probe-privileged-tools` (off by default) asks whether a valid `MCPAUTHSCAN_TOKEN` is enough to invoke a privileged-looking tool. It sends one `tools/call` and needs `--allow-host`. A default scan does not run it. See [docs/privileged-tool-gate.md](docs/privileged-tool-gate.md).
 - Absence of a finding is not proof of safety.
 
 A version string is a claim. A response from the running server is a receipt.

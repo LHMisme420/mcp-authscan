@@ -157,3 +157,10 @@ Deliberate contract change: a client registered with `token_endpoint_auth_method
 
 ## Amendment 2026-10-30: probe set stamps (from 2026.10.30.1)
 Probe set stamps are `YYYY.MM.DD.N`: the America/New_York date the probe set changed and a per-day counter from 1 (`PROBE_SET_VERSION` in mcp_authscan/monolith.py). tests/test_probe_set_stamp.py records each stamp's probe set fingerprint in tests/probe_set_fingerprints.json and fails when the probe set changes without a new stamp. The date-only stamps 2026.10.30, 2026.10.31, 2026.11.01 and 2026.11.02 named above were mis-dated: all four probe sets changed on 2026-10-29, and each stamp took the day after the previous stamp instead of the change date. The client_secret_basic change was made on 2026-10-30 under the never-released stamp 2026.11.03 and is 2026.10.30.1. CHANGELOG.md "Probe set stamps" has each stamp's commit and change. Stamps already in reports are not rewritten.
+
+## Amendment 2027-01-01: privileged-tool gate (probe 2027.01.01.1)
+Opt-in `--probe-privileged-tools` asks whether a valid access token is enough to run a privileged-looking tool. It is not part of the OAuth probe set. With `MCPAUTHSCAN_TOKEN` and `--allow-host`, the scanner lists tools and sends one `tools/call` to the first tool classified privileged by `privileged_tool_rules.json` (whole-word heuristic; `--privileged-allow` / `--privileged-deny` override).
+- **FAIL `PRIVILEGED_TOOL_UNCONSTRAINED` (HIGH):** the presented token invoked the privileged tool and no second gate was observed.
+- **PASS `PRIVILEGED_TOOL_GATED`:** the privileged `tools/call` was refused by HTTP 401/403, `insufficient_scope`, permission denied, an approval requirement, or a per-tool permission check.
+- **INCONCLUSIVE:** token, list, or classification insufficient, or the call result was not a gate signal (EXCLUDED or NOT_OBSERVED).
+A default scan does not run this probe. Full contract: [docs/privileged-tool-gate.md](docs/privileged-tool-gate.md).

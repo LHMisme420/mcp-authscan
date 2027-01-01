@@ -38,6 +38,7 @@ RULE_CATEGORY = {
     "potential_unauthenticated_sensitive_data": "MCP07",
     "cors": "MCP07",
     "ZERO-AUTH": "MCP07",
+    "PRIVILEGED-TOOL-UNCONSTRAINED": "MCP07",  # valid token accepted for a privileged tool with no second gate
     "MCPC-1": "MCP03",  # directive-like content in metadata
     "MCPC-2": "MCP10",  # resource or metadata names a private path
     # live probes outside the OAuth set
